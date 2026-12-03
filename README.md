@@ -21,6 +21,8 @@ Tus datos se guardan **solo en tu teléfono**. Desde *Ajustes → Tus datos* pue
 
 ## 📲 Instalar en el celular
 
+📸 **Guía con imágenes paso a paso:** [carpeta `guia/`](guia/) — empieza por [la portada](guia/01-portada.jpg) (tiene un código QR).
+
 - **iPhone (Safari):** abre el link → botón **Compartir** (cuadrado con flecha) → **“Agregar a inicio”**.
 - **Android (Chrome):** abre el link → menú **⋮** → **“Instalar app”** o “Agregar a pantalla principal”.
 

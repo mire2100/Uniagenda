@@ -2,8 +2,9 @@
 import { state, save, getSubject } from '../store.js';
 import { ui, rerender } from '../router.js';
 import { formSheet, toast, segmented, emptyState } from '../ui.js';
-import { esc, uid, DAYS, DAYS_SHORT } from '../utils.js';
-import { PART_LAYOUTS, partName, partWeight, setPartCount, newPart, partGrade, subjectGrade, activitiesAvg, partExam, fmtGrade, gradeClass, ACT_WEIGHT, EXAM_WEIGHT } from '../grades.js';
+import { esc, uid, DAYS, DAYS_SHORT, firstGrapheme } from '../utils.js';
+import { PART_LAYOUTS, partName, partWeight, setPartCount, newPart, partGrade, subjectGrade, activitiesAvg, partExam, fmtGrade, gradeClass, ACT_WEIGHT, EXAM_WEIGHT, subjectSummary } from '../grades.js';
+import { celebrateGrade } from '../celebrate.js';
 import { setGradeReward, rewardText } from '../rewards.js';
 import { subjectLabel } from '../queries.js';
 import * as examenes from './examenes.js';
@@ -18,22 +19,22 @@ function gradeToast(r, label = 'Nota guardada') {
 // ---------- Materias ----------
 export function openSubjectForm(subject) {
   const isNew = !subject;
-  const s = subject || { name: '', emoji: '📘', color: '#007AFF', parts: [] };
+  const s = subject || { name: '', emoji: '📘', color: '#5B8DEF', parts: [] };
   formSheet({
     title: isNew ? 'Nueva materia' : 'Editar materia',
     fields: [
       { name: 'name', label: 'Nombre', value: s.name, required: true, placeholder: 'Ej. Anatomía' },
-      { name: 'emoji', label: 'Emoji', value: s.emoji, placeholder: '🫀' },
+      { name: 'emoji', label: 'Emoji', type: 'emoji', value: s.emoji },
       { name: 'color', label: 'Color', type: 'color', value: s.color },
       { name: 'nparts', label: 'Partes de la materia', type: 'select', value: String(s.parts.length || 1), options: [
         { value: '1', label: '1 parte · General 100 %' },
         { value: '2', label: '2 partes · Teoría 80 % / Tutoría 20 %' },
-        { value: '3', label: '3 partes · Teoría 45 % / Tutoría 20 % / Práctica 35 %' },
+        { value: '3', label: '3 partes · Teoría 45 % / Práctica 35 % / Tutoría 20 %' },
       ] },
     ],
     onSubmit(v) {
       const n = Number(v.nparts);
-      v.emoji = [...(v.emoji || '')].slice(0, 2).join('');
+      v.emoji = firstGrapheme(v.emoji, '📘');
       if (isNew) {
         const ns = { id: uid(), name: v.name, emoji: v.emoji, color: v.color, parts: PART_LAYOUTS[n].map((l) => newPart(l.kind)) };
         state.subjects.push(ns);
@@ -121,7 +122,7 @@ function activityForm(part, act) {
       if (isNew) { a = { id: uid(), name: v.name, score: v.score }; part.activities.push(a); }
       else Object.assign(a, v);
       const r = setGradeReward('act:' + a.id, a.score);
-      save(); rerender(); gradeToast(r);
+      save(); rerender(); celebrateGrade(r, a.score, a.name);
     },
     onDelete: isNew ? null : () => {
       const r = setGradeReward('act:' + act.id, null);
@@ -140,7 +141,7 @@ function examScoreForm(part) {
       if (v.score != null && (v.score < 0 || v.score > max())) { toast(`La nota debe estar entre 0 y ${max()}`); return false; }
       part.examScore = v.score;
       const r = setGradeReward('pexam:' + part.id, v.score);
-      save(); rerender(); gradeToast(r);
+      save(); rerender(); celebrateGrade(r, v.score, `Examen de ${partName(part)}`);
     },
     onDelete: part.examScore == null ? null : () => { part.examScore = null; const r = setGradeReward('pexam:' + part.id, null); save(); rerender(); gradeToast(r, 'Nota borrada'); },
     deleteText: 'Borrar nota',
@@ -175,8 +176,23 @@ function subjectDetail(s) {
       <div class="big-grade ${gradeClass(g)}">${fmtGrade(g)}</div>
     </header>
     <button class="btn plain small" data-editsub>✏️ Editar materia</button>
+    ${summaryCard(s)}
     ${s.parts.map((p) => partCard(s, p)).join('')}
     <p class="muted small center">Cada parte = Actividades ${ACT_WEIGHT * 100} % (promedio) + Examen ${EXAM_WEIGHT * 100} %.<br>La nota se calcula con lo que ya está calificado.</p>`;
+}
+
+function summaryCard(s) {
+  const sum = subjectSummary(s);
+  const pass = state.settings.passMark;
+  if (!sum.completed) return `<section class="card pad small muted">Agrega notas para ver cuánto necesitas para aprobar con ${fmtGrade(pass)}.</section>`;
+  let msg;
+  if (sum.needed == null) msg = sum.earned >= pass ? '🎉 ¡Aprobaste la materia!' : 'Ya está todo evaluado.';
+  else if (sum.needed <= 0) msg = `🎉 Ya tienes asegurado el aprobado (${fmtGrade(pass)}).`;
+  else if (sum.needed > max()) msg = `Necesitarías ${fmtGrade(sum.needed)} en lo que falta: más que la nota máxima.`;
+  else msg = `Para aprobar con ${fmtGrade(pass)} necesitas un promedio de <b>${fmtGrade(sum.needed)}</b> en lo que falta.`;
+  return `<section class="card pad"><div class="small muted">${Math.round(sum.completed * 100)} % de la nota ya evaluado</div>
+    <div class="bar"><i style="width:${Math.round(sum.completed * 100)}%"></i></div>
+    <div class="needed ${sum.needed != null && sum.needed > max() ? 'g-bad' : ''}">${msg}</div></section>`;
 }
 
 function partCard(s, p) {

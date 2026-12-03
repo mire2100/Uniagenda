@@ -2,9 +2,9 @@
 // Importante: sin un servidor, el navegador solo puede avisar mientras la app está abierta
 // (o recién abierta). En iPhone las notificaciones web funcionan solo si la app está
 // agregada a la pantalla de inicio (iOS 16.4 o superior).
-import { state, save, getType } from './store.js';
+import { state, save, getType, getSubject } from './store.js';
 import { toast } from './ui.js';
-import { parseD, toMin, esc } from './utils.js';
+import { parseD, toMin, esc, todayKey, fmtDateShort } from './utils.js';
 
 export const notifSupported = () => 'Notification' in window;
 export const notifAllowed = () => notifSupported() && Notification.permission === 'granted';
@@ -32,10 +32,13 @@ export async function notify(title, body, tag) {
 export const REMINDER_OPTIONS = [
   { value: '', label: 'Sin recordatorio' },
   { value: '0', label: 'A la hora' },
-  { value: '10', label: '10 min antes' },
+  { value: '15', label: '15 min antes' },
   { value: '30', label: '30 min antes' },
   { value: '60', label: '1 hora antes' },
+  { value: '120', label: '2 horas antes' },
   { value: '1440', label: '1 día antes' },
+  { value: '2880', label: '2 días antes' },
+  { value: '10080', label: '1 semana antes' },
 ];
 
 /** Revisa recordatorios pendientes y avisa los que ya tocaron (hasta 12 h tarde). */
@@ -54,8 +57,10 @@ export function checkReminders() {
       state.notified[key] = now;
       changed = true;
       const ty = getType(t.typeId);
+      const sub = t.subjectId ? getSubject(t.subjectId) : null;
       const when = t.time ? ` a las ${t.time}` : '';
-      notify(`${ty.emoji} ${t.title}`, `${ty.name}${when}`, key);
+      const body = [sub && !ty.personal ? `${sub.emoji || ''} ${sub.name}` : ty.name, `${ty.presents ? 'Es' : 'Vence'} ${t.date === todayKey() ? 'hoy' : fmtDateShort(parseD(t.date))}${when}`, t.place ? `📍 ${t.place}` : ''].filter(Boolean).join(' · ');
+      notify(`${ty.emoji} ${t.title}`, body, key);
       toast(`⏰ ${esc(ty.emoji + ' ' + t.title)}${when}`, 5000);
     }
   }

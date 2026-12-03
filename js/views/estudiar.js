@@ -5,8 +5,7 @@ import { segmented, toast } from '../ui.js';
 import { fmtDur, round1, todayKey } from '../utils.js';
 import { METHODS, methodConfig, timer, startPhase, pause, resume, stop, remainingMs, fmtClock, PHASE_LABEL } from '../timer.js';
 import { MIN_PER_COIN, MIN_PER_DIAMOND } from '../rewards.js';
-import { currentWeekMinutes, STAGE_HOURS, HATCH_MIN } from '../pet/logic.js';
-import { petSvg, eggSvg } from '../pet/species.js';
+import { currentWeekMinutes, STAGE_HOURS, HATCH_MIN, activePet, drawPet } from '../pet/logic.js';
 import * as mascota from './mascota.js';
 import { notifAllowed, notifSupported, askNotifPermission } from '../notify.js';
 
@@ -26,11 +25,12 @@ function timerHtml() {
   const isBreak = phase === 'short' || phase === 'long';
   const s = state.study;
   const week = currentWeekMinutes();
-  const p = state.pet;
+  const p = activePet() || { hatched: false, eggMin: 0, stage: 0, none: true };
   const nextCoin = MIN_PER_COIN - s.coinRemainder;
   const nextDiamond = MIN_PER_DIAMOND - (s.totalMin % MIN_PER_DIAMOND);
   let goal;
-  if (!p.hatched) goal = `🥚 Para que nazca tu mascota: ${Math.min(HATCH_MIN, Math.round(p.eggMin))}/${HATCH_MIN} min`;
+  if (p.none) goal = '🥚 Ve a la pestaña Mascota y recibe tu huevo mágico';
+  else if (!p.hatched) goal = `🥚 Para que nazca tu mascota: ${Math.min(HATCH_MIN, Math.round(p.eggMin))}/${HATCH_MIN} min`;
   else if (p.stage < 2) goal = `🌱 Joven con ${STAGE_HOURS[2]} h esta semana`;
   else if (p.stage < 3) goal = `⭐ Evolucionado con ${STAGE_HOURS[3]} h esta semana · mantener Joven: ${STAGE_HOURS[2]} h`;
   else goal = `⭐ Para mantenerlo Evolucionado: ${STAGE_HOURS[3]} h por semana`;
@@ -39,7 +39,8 @@ function timerHtml() {
 
   return `
     <div class="methods ${busy ? 'locked' : ''}">${Object.entries(METHODS).map(([id, m]) =>
-      `<button class="method ${state.study.method === id ? 'on' : ''}" data-method="${id}" ${busy ? 'disabled' : ''}><b>${m.name}</b><small>${id === 'custom' ? `${state.study.custom.work} / ${state.study.custom.brk}` : m.desc}</small></button>`).join('')}</div>
+      `<button class="method ${state.study.method === id ? 'on' : ''}" data-method="${id}" ${busy ? 'disabled' : ''}><b>${m.emoji} ${m.name}</b><small>${id === 'custom' ? `${state.study.custom.work} / ${state.study.custom.brk}` : m.desc}</small></button>`).join('')}</div>
+    <p class="method-summary muted small">${METHODS[state.study.method]?.summary || ''}</p>
     ${state.study.method === 'custom' && !busy ? `<div class="custom-row card">
       <label>Enfoque<input type="number" inputmode="numeric" min="1" max="240" data-c="work" value="${state.study.custom.work}"></label>
       <label>Descanso<input type="number" inputmode="numeric" min="1" max="120" data-c="brk" value="${state.study.custom.brk}"></label>
@@ -54,7 +55,7 @@ function timerHtml() {
         <div class="t-clock" id="t-clock">${fmtClock(rem)}</div>
         <div class="t-cycle">${t ? `Sesiones: ${t.cycle || 0}` : `${cfg.work} min de enfoque`}</div>
       </div>
-      <div class="timer-pet">${p.hatched ? petSvg(p.species, p, { headphones: false }) : eggSvg(0)}</div>
+      <div class="timer-pet">${p.none ? '' : drawPet(p)}</div>
     </div>
 
     <div class="btn-row center">
@@ -93,7 +94,7 @@ export function render(root) {
   const t = timer();
   root.innerHTML = `
     <header class="large-title"><h1>Estudiar</h1>${walletChips()}</header>
-    ${segmented('est', [{ value: 'timer', label: '⏱️ Cronómetro' }, { value: 'mascota', label: `${state.pet.hatched ? '🐾' : '🥚'} Mascota` }], ui.estSeg)}
+    ${segmented('est', [{ value: 'timer', label: '⏱️ Cronómetro' }, { value: 'mascota', label: `${activePet()?.hatched ? '🐾' : '🥚'} Mascota` }], ui.estSeg)}
     <div class="eview">${ui.estSeg === 'mascota' ? '' : timerHtml()}</div>`;
   root.querySelectorAll('[data-seg=est] button').forEach((b) => (b.onclick = () => { ui.estSeg = b.dataset.v; ui.decorMode = false; rerender(); }));
   if (ui.estSeg === 'mascota') { mascota.render(root.querySelector('.eview')); return; }

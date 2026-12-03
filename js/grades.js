@@ -2,7 +2,7 @@
 // Cada materia tiene 1, 2 o 3 partes:
 //   1 parte  → General 100 %
 //   2 partes → Teoría 80 % / Tutoría 20 %
-//   3 partes → Teoría 45 % / Tutoría 20 % / Práctica 35 %
+//   3 partes → Teoría 45 % / Práctica 35 % / Tutoría 20 %
 // Cada parte = Actividades 60 % (promedio) + Examen 40 %.
 import { state, getSubject } from './store.js';
 import { uid } from './utils.js';
@@ -10,7 +10,7 @@ import { uid } from './utils.js';
 export const PART_LAYOUTS = {
   1: [{ kind: 'general', weight: 100 }],
   2: [{ kind: 'teoria', weight: 80 }, { kind: 'tutoria', weight: 20 }],
-  3: [{ kind: 'teoria', weight: 45 }, { kind: 'tutoria', weight: 20 }, { kind: 'practica', weight: 35 }],
+  3: [{ kind: 'teoria', weight: 45 }, { kind: 'practica', weight: 35 }, { kind: 'tutoria', weight: 20 }],
 };
 export const PART_NAMES = { general: 'General', teoria: 'Teoría', tutoria: 'Tutoría', practica: 'Práctica' };
 export const ACT_WEIGHT = 0.6;
@@ -87,4 +87,28 @@ export const fmtGrade = (g) => (g == null ? '—' : (Math.round(g * 10) / 10).to
 export function gradeClass(g) {
   if (g == null) return 'g-none';
   return passed(g) ? 'g-ok' : 'g-bad';
+}
+
+/**
+ * Resumen como en la app de iPhone: cuánto de la nota ya está evaluado
+ * y qué promedio necesitas en lo que falta para aprobar.
+ */
+export function subjectSummary(subject) {
+  let earned = 0, completed = 0;
+  for (const p of subject.parts) {
+    const w = partWeight(subject, p) / 100;
+    if (p.linkedSubjectId) {
+      const g = partGrade(p);
+      if (g != null) { earned += w * g; completed += w; }
+      continue;
+    }
+    const a = activitiesAvg(p);
+    const e = partExam(p).value;
+    if (a != null) { earned += w * ACT_WEIGHT * a; completed += w * ACT_WEIGHT; }
+    if (e != null) { earned += w * EXAM_WEIGHT * e; completed += w * EXAM_WEIGHT; }
+  }
+  const pass = state.settings.passMark;
+  const left = 1 - completed;
+  const needed = left > 0.0001 ? (pass - earned) / left : null;
+  return { completed, earned, needed, current: completed ? earned / completed : null };
 }

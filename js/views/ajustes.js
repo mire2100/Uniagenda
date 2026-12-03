@@ -8,7 +8,7 @@ import { openTypesEditor } from './pendientes.js';
 import { askName } from './hoy.js';
 import { notifSupported, notifAllowed, askNotifPermission } from '../notify.js';
 
-export const APP_VERSION = '0.1.0';
+export const APP_VERSION = '0.2.0';
 export const REPO_URL = 'https://github.com/mire2100/Uniagenda';
 
 async function exportBackup() {
@@ -71,6 +71,7 @@ export function render(root) {
 
     <h2 class="section-title">Calificaciones</h2>
     <section class="card">
+      <div class="list-row"><span class="grow">Escala</span><span class="chips">${[5, 10, 20, 100].map((n) => `<button class="chip ${st.scaleMax === n ? 'on' : ''}" data-scale="${n}">0–${n}</button>`).join('')}</span></div>
       <label class="list-row"><span class="grow">Nota máxima</span><input class="inline-input" type="number" inputmode="decimal" data-set="scaleMax" value="${st.scaleMax}"></label>
       <label class="list-row"><span class="grow">Aprobado con</span><input class="inline-input" type="number" inputmode="decimal" data-set="passMark" value="${st.passMark}"></label>
     </section>
@@ -110,6 +111,11 @@ export function render(root) {
     const v = parseFloat(String(inp.value).replace(',', '.'));
     if (!(v > 0)) { toast('Escribe un número válido'); inp.value = st[inp.dataset.set]; return; }
     st[inp.dataset.set] = v; save(); toast('Guardado ✅');
+  }));
+  root.querySelectorAll('[data-scale]').forEach((b) => (b.onclick = () => {
+    const n = +b.dataset.scale;
+    st.passMark = Math.round((st.passMark / st.scaleMax) * n * 100) / 100;
+    st.scaleMax = n; save(); rerender(); toast(`Escala 0–${n} · aprobado con ${String(st.passMark).replace('.', ',')}`);
   }));
   root.querySelector('[data-types]').onclick = openTypesEditor;
   root.querySelector('[data-notif]').onclick = async () => { if (!notifAllowed()) { await askNotifPermission(); rerender(); } };

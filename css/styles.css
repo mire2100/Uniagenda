@@ -3,11 +3,11 @@
    El color de acento lo pone js/theme.js en --accent y --on-accent.
    ============================================================ */
 :root {
-  --accent: #007AFF;
+  --accent: #6C5CE7;
   --on-accent: #fff;
-  --accent-soft: rgba(0, 122, 255, .14);
-  --accent-ink-light: #007AFF;
-  --accent-ink-dark: #007AFF;
+  --accent-soft: rgba(108, 92, 231, .14);
+  --accent-ink-light: #6C5CE7;
+  --accent-ink-dark: #8F83FF;
   --accent-ink: var(--accent-ink-light);
   --bg: #F2F2F7;
   --card: #FFFFFF;
@@ -352,13 +352,14 @@ small { font-size: 13px; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .5s; }
 
 /* ---------- Mascota ---------- */
-.room { position: relative; height: 320px; border-radius: 20px; overflow: hidden; margin-bottom: 12px; background: var(--room-wall); box-shadow: var(--shadow); transition: filter .8s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.room .window { position: absolute; left: 8%; top: 9%; width: 26%; height: 30%; border-radius: 10px; background: linear-gradient(var(--room-window), color-mix(in srgb, var(--room-window) 60%, #fff)); box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--room-wall) 60%, #fff); }
-.room .window::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 4px solid color-mix(in srgb, var(--room-wall) 60%, #fff); }
-.room .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: var(--room-floor); }
-.room .floor::before { content: ""; position: absolute; left: 22%; right: 22%; top: 28%; height: 46%; border-radius: 50%; background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.room { position: relative; aspect-ratio: 4 / 5; max-height: 520px; width: 100%; border-radius: 22px; overflow: hidden; margin-bottom: 12px;
+  background: #EBDDFB url("../img/room.jpg") center 72% / cover no-repeat; box-shadow: var(--shadow); transition: filter .8s; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.room::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: transparent; transition: background .8s; }
+:root[data-theme="dark"] .room::after { background: rgba(10, 6, 30, .18); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .room::after { background: rgba(10, 6, 30, .18); } }
+.room.soft .pet-stage { bottom: 14%; }
 .room.night { filter: brightness(.55) saturate(.8); }
-.pet-stage { position: absolute; left: 50%; bottom: 6%; width: 190px; height: 190px; transform: translateX(-50%) scale(var(--scale, 1)); transform-origin: bottom center; z-index: 3; }
+.pet-stage { position: absolute; left: 50%; bottom: 9%; width: min(52%, 210px); aspect-ratio: 1; height: auto; transform: translateX(-50%) scale(var(--scale, 1)); transform-origin: bottom center; z-index: 3; }
 .pet-wrap { width: 100%; height: 100%; position: relative; z-index: 2; cursor: pointer; }
 .pet-svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .pet-svg .eyes-closed, .pet-svg .mouth-open { display: none; }
@@ -405,7 +406,7 @@ small { font-size: 13px; }
 .dress-preview { width: 170px; height: 170px; margin: 0 auto 6px; }
 .species-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px; text-align: center; font-size: 30px; }
 .species-grid small { display: block; font-size: 10px; color: var(--c); font-weight: 700; }
-.egg-room .pet-stage { width: 170px; height: 170px; }
+
 
 @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.025, .975); } }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
@@ -423,6 +424,56 @@ small { font-size: 13px; }
   .pet-wrap.idle, .timer-pet, .room.decorating .decor { animation: none; }
 }
 @media (min-width: 700px) {
-  .room { height: 380px; }
+  .room { aspect-ratio: 16 / 11; }
   .actions { grid-template-columns: repeat(5, 1fr); }
 }
+
+/* ---------- v0.2: detalles traídos de la app de iPhone ---------- */
+.emoji-pick { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.emoji-pick button { width: 38px; height: 38px; border-radius: 10px; font-size: 22px; display: grid; place-items: center; background: var(--fill); }
+.emoji-pick button.on { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.swatches .swatch { width: 28px; height: 28px; }
+.day-head { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
+.pring { width: 60px; height: 60px; flex: none; }
+.pring .ring-bg { stroke-width: 7; }
+.pring .ring-fg { stroke-width: 7; }
+.pring text { font-size: 14px; font-weight: 700; fill: var(--text); }
+.search-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.search { flex: 1 1 100%; border: 0; border-radius: 12px; padding: 10px 14px; background: var(--fill); font-size: 16px; outline: none; }
+.filter { flex: 1; min-width: 0; border: 0; border-radius: 10px; padding: 8px 10px; background: var(--card); box-shadow: var(--shadow); font-size: 14px; }
+.needed { margin-top: 10px; font-size: 15px; }
+.method-summary { margin: 0 4px 6px; }
+.celebrate { text-align: center; padding: 6px 4px 4px; }
+.cel-emoji { font-size: 64px; animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.celebrate h3 { margin: 6px 0; font-size: 20px; }
+.cel-row { display: flex; justify-content: center; gap: 12px; margin: 12px 0 4px; }
+.cel-pill { font-size: 22px; font-weight: 800; padding: 8px 16px; border-radius: 999px; }
+.cel-pill.gold { background: rgba(255, 197, 66, .25); }
+.cel-pill.blue { background: rgba(91, 141, 239, .22); }
+@keyframes pop { from { transform: scale(.3); } to { transform: scale(1); } }
+
+/* ---------- Mascota v0.2 ---------- */
+.pet-top { display: flex; align-items: center; margin-bottom: 10px; }
+.coll-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px; scrollbar-width: none; }
+.coll-strip::-webkit-scrollbar { display: none; }
+.coll-chip { width: 42px; height: 42px; flex: none; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); font-size: 22px; display: grid; place-items: center; }
+.coll-chip.on { box-shadow: 0 0 0 2.5px var(--accent); }
+.coll-chip.add { color: var(--accent-ink); font-size: 20px; font-weight: 600; background: var(--accent-soft); }
+.collection { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.coll-item { background: var(--card); border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.coll-item.on { box-shadow: inset 0 0 0 2.5px var(--accent); }
+.coll-item small { font-size: 11px; color: var(--text-2); }
+.coll-art { width: 72px; height: 72px; }
+.coll-art svg { width: 100%; height: 100%; }
+.species-grid span.locked { opacity: .45; }
+.shop-item { position: relative; }
+.shop-item.on { box-shadow: inset 0 0 0 2.5px var(--accent); }
+.shop-item.poor { opacity: .55; }
+.shop-tap { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; text-align: center; }
+.price { font-size: 13px; font-weight: 700; color: var(--accent-ink); }
+.color-dot { position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--text-3); }
+.action small { font-size: 11px; color: var(--text-2); font-weight: 500; }
+.personality { margin-top: 4px; font-style: italic; }
+.welcome h2 { font-size: 22px; margin-bottom: 6px; }
+.how { text-align: left; padding-left: 0; list-style: none; margin: 14px 0 18px; display: grid; gap: 8px; font-size: 15px; }
+.egg-prev { width: 150px; height: 150px; }

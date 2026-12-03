@@ -1,7 +1,14 @@
 // Componentes de interfaz reutilizables: hojas (modales), formularios, avisos.
 import { $, esc } from './utils.js';
 
-export const PALETTE = ['#007AFF', '#5856D6', '#AF52DE', '#FF2D55', '#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#00C7BE', '#32ADE6', '#A2845E', '#8E8E93'];
+// Los mismos 36 colores de la app de iPhone: intensos, profundos y pastel.
+export const PALETTE = [
+  '#6C5CE7', '#5B8DEF', '#00B8D9', '#00C48C', '#7ED957', '#FFC542', '#FF9F43', '#FF6B6B', '#FF5DA2', '#A66CFF', '#8D6E63', '#8E8E93',
+  '#3D2C8D', '#1E4DB7', '#007C91', '#00875A', '#4C8C2B', '#C99400', '#D35400', '#C0392B', '#B0306A', '#6A1B9A', '#5D4037', '#2D3436',
+  '#C8BFFF', '#B8D4FF', '#A8E9F5', '#A8EFD2', '#D4F5B5', '#FFE7A3', '#FFD1A8', '#FFC2C2', '#FFC6E2', '#E3CCFF', '#D7C4B7', '#D1D1D6',
+];
+export const SUBJECT_EMOJIS = ['🫀', '🫁', '🧠', '🦴', '🩸', '🧬', '🦠', '💊', '🩺', '🔬', '🧪', '🩻', '👁️', '🦷', '🤰', '👶', '🧑‍⚕️', '🏥', '📘', '📗', '📕', '📙', '🧮', '💻', '🌍', '📜', '⚖️', '🎨'];
+export const TYPE_EMOJIS = ['✏️', '🔎', '🎤', '🧑‍🏫', '🧠', '🛠️', '⭐️', '🩺', '🔬', '🏥', '📋', '🧪', '📖', '❓', '🏋️', '🛒', '🎂', '☕️', '💼', '❤️'];
 
 /** Abre una hoja inferior estilo iOS. Devuelve la función para cerrarla. */
 export function openSheet({ title = '', html = '', onMount, onClose, right = '' }) {
@@ -47,6 +54,9 @@ function fieldHtml(f) {
       return `<label class="field"><span>${esc(f.label)}</span><select id="${id}" name="${f.name}">${f.options
         .map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(v) ? 'selected' : ''}>${esc(o.label)}</option>`)
         .join('')}</select></label>`;
+    case 'emoji':
+      return `<div class="field"><span>${esc(f.label)}</span><input id="${id}" name="${f.name}" type="text" value="${esc(v)}" placeholder="Toca uno o escribe el tuyo" autocomplete="off">
+        <div class="emoji-pick">${(f.options || SUBJECT_EMOJIS).map((e) => `<button type="button" data-emoji="${e}" class="${e === v ? 'on' : ''}">${e}</button>`).join('')}</div></div>`;
     case 'textarea':
       return `<label class="field"><span>${esc(f.label)}</span><textarea id="${id}" name="${f.name}" rows="3" placeholder="${esc(f.placeholder || '')}">${esc(v)}</textarea></label>`;
     case 'toggle':
@@ -54,12 +64,22 @@ function fieldHtml(f) {
     case 'color':
       return `<div class="field"><span>${esc(f.label)}</span><div class="swatches" data-for="${f.name}">${PALETTE.map(
         (c) => `<button type="button" class="swatch ${c.toLowerCase() === String(v).toLowerCase() ? 'on' : ''}" style="--c:${c}" data-c="${c}" aria-label="Color ${c}"></button>`
-      ).join('')}<label class="swatch custom" title="Otro color"><input type="color" name="${f.name}" value="${esc(v || '#007AFF')}"></label></div></div>`;
+      ).join('')}<label class="swatch custom" title="Otro color"><input type="color" name="${f.name}" value="${esc(v || '#6C5CE7')}"></label></div></div>`;
     default:
       return `<label class="field"><span>${esc(f.label)}</span><input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(v)}"
         ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''}
         ${f.required ? 'required' : ''} ${f.type === 'number' ? 'inputmode="decimal"' : ''} autocomplete="off"></label>`;
   }
+}
+
+export function bindEmojiPick(scope) {
+  scope.querySelectorAll('.emoji-pick').forEach((box) => {
+    const input = box.parentElement.querySelector('input');
+    box.querySelectorAll('[data-emoji]').forEach((b) => (b.onclick = () => {
+      input.value = b.dataset.emoji;
+      box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+  });
 }
 
 export function bindSwatches(scope) {
@@ -98,6 +118,7 @@ export function formSheet({ title, fields, submitText = 'Guardar', onSubmit, onD
     onMount(sheet, close) {
       const form = sheet.querySelector('form');
       bindSwatches(form);
+      bindEmojiPick(form);
       form.onsubmit = (e) => {
         e.preventDefault();
         const missing = fields.find((f) => f.required && !String(form.elements[f.name]?.value || '').trim());

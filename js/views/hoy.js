@@ -2,18 +2,31 @@
 import { state, save } from '../store.js';
 import { go, rerender } from '../router.js';
 import { formSheet, emptyState } from '../ui.js';
-import { esc, cap, fmtDateLong, todayKey, parseD, daysBetween, fmtDur, MONTHS, toMin } from '../utils.js';
+import { esc, cap, fmtDateLong, todayKey, parseD, daysBetween, fmtDur, MONTHS, toMin, dkey, addDays } from '../utils.js';
 import { classesOn, tasksOn, overdueTasks, upcomingExams, examWeekStatus, examLabel, subjectLabel } from '../queries.js';
 import { partName } from '../grades.js';
 import { taskRow, bindTaskRows, openTaskForm } from './pendientes.js';
-import { petSvg, eggSvg, STAGES } from '../pet/species.js';
+import { STAGES } from '../pet/species.js';
+import { activePet, drawPet } from '../pet/logic.js';
 
 function greeting() {
   const h = new Date().getHours();
-  if (h < 6) return 'Buenas noches';
   if (h < 12) return 'Buenos días';
   if (h < 19) return 'Buenas tardes';
   return 'Buenas noches';
+}
+const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+
+/** Anillo de progreso del día (como en la app de iPhone). */
+function progressRing(done, total) {
+  const r = 26, c = 2 * Math.PI * r, f = total ? done / total : 0;
+  return `<svg class="pring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="${r}" class="ring-bg"/><circle cx="32" cy="32" r="${r}" class="ring-fg" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - f)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle">${total ? `${done}/${total}` : '✨'}</text></svg>`;
+}
+function daySummary(done, total) {
+  const left = total - done;
+  if (!total) return 'Día libre de pendientes';
+  if (!left) return '¡Terminaste todo! 🎉';
+  return `Te falta${left === 1 ? '' : 'n'} ${left} pendiente${left === 1 ? '' : 's'}`;
 }
 
 export function askName() {
@@ -32,14 +45,15 @@ const fmtRange = (a, b) => {
 function countdownCard() {
   const { current, next } = examWeekStatus();
   if (current) {
+    const emoji = current.kind === 'final' ? '🏁' : '📝';
     const left = daysBetween(new Date(), parseD(current.end));
     return `<section class="hero" style="--c:${current.color}"><div class="hero-label">Semana de exámenes</div>
-      <div class="hero-big">${esc(current.name)}</div><div class="hero-sub">${left === 0 ? 'Termina hoy' : `Termina en ${left} día${left === 1 ? '' : 's'}`} · ¡Tú puedes! 💪</div></section>`;
+      <div class="hero-big">${emoji} ${esc(current.name)}</div><div class="hero-sub">${left === 0 ? 'Termina hoy' : `Termina en ${left} día${left === 1 ? '' : 's'}`} · ¡Tú puedes! 💪</div></section>`;
   }
-  if (next) {
+  if (next && daysBetween(new Date(), parseD(next.start)) <= 60) {
     const days = daysBetween(new Date(), parseD(next.start));
     return `<section class="hero" style="--c:${next.color}"><div class="hero-label">Próxima semana de exámenes</div>
-      <div class="hero-row"><div class="hero-big">${days}</div><div class="hero-unit">día${days === 1 ? '' : 's'}<br><b>${esc(next.name)}</b></div></div>
+      <div class="hero-row"><div class="hero-big">${days}</div><div class="hero-unit">día${days === 1 ? '' : 's'}<br><b>${next.kind === 'final' ? '🏁' : '📝'} ${esc(next.name)}</b></div></div>
       <div class="hero-sub">${fmtRange(next.start, next.end)}</div></section>`;
   }
   return `<button class="hero hero-empty" data-go="examenes"><div class="hero-label">Cuenta regresiva</div><div class="hero-sub">Agrega tus semanas de parciales y finales para ver cuántos días faltan →</div></button>`;
@@ -53,16 +67,20 @@ export function render(root) {
   const tasks = tasksOn(k);
   const overdue = overdueTasks();
   const exams = upcomingExams(7);
+  const in8 = dkey(addDays(now, 8));
+  const upcoming = state.tasks.filter((t) => !t.done && t.date > k && t.date < in8).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const studiedToday = state.study.log[k] || 0;
-  const p = state.pet;
+  const p = activePet();
 
   root.innerHTML = `
     <header class="large-title">
-      <div><p class="eyebrow">${cap(fmtDateLong(now))}</p><h1>${greeting()}${name ? `, ${esc(name)}` : ''} 👋</h1></div>
+      <div><p class="eyebrow">${cap(fmtDateLong(now))}</p><h1>${greeting()}${name ? `, ${esc(firstName(name))}` : ''}</h1></div>
       <button class="icon-btn round" data-settings aria-label="Ajustes">${gearIcon}</button>
     </header>
     ${!name ? `<button class="card tip" data-name>👋 Toca aquí para decirnos tu nombre</button>` : ''}
+    <section class="card day-head">${progressRing(tasks.filter((t) => t.done).length, tasks.length)}
+      <div><b>Tu día</b><div class="muted small">${daySummary(tasks.filter((t) => t.done).length, tasks.length)}</div></div></section>
     ${countdownCard()}
 
     <div class="stat-row">
@@ -92,14 +110,16 @@ export function render(root) {
     </section>
     ${overdue.length ? `<h2 class="section-title warn">Atrasados (${overdue.length})</h2><section class="card">${overdue.slice(0, 6).map((t) => taskRow(t, { showDate: true })).join('')}</section>` : ''}
 
+    ${upcoming.length ? `<h2 class="section-title">Próximos 7 días</h2><section class="card">${upcoming.map((t) => taskRow(t, { showDate: true })).join('')}</section>` : ''}
+
     ${exams.length ? `<h2 class="section-title">Exámenes esta semana</h2><section class="card">${exams.map((e) => {
       const d = daysBetween(now, parseD(e.date));
       return `<button class="list-row" data-go="examenes"><span class="dot-emoji" style="--c:#FF3B30">🧪</span><span class="grow"><b>${esc(examLabel(e))}</b><br><small class="muted">${cap(fmtDateLong(parseD(e.date)))}${e.time ? ' · ' + e.time : ''}${e.place ? ' · ' + esc(e.place) : ''}</small></span><span class="badge">${d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : `en ${d} d`}</span></button>`;
     }).join('')}</section>` : ''}
 
     <button class="card pet-mini" data-pet>
-      <div class="pet-mini-art">${p.hatched ? petSvg(p.species, p) : eggSvg(0)}</div>
-      <div class="grow"><b>${p.hatched ? esc(p.name || 'Tu mascota') : 'Tu huevo'}</b><br><small class="muted">${p.hatched ? STAGES[p.stage] : `Estudia ${Math.max(0, 120 - Math.round(p.eggMin))} min más para que nazca`}</small></div>
+      <div class="pet-mini-art">${drawPet(p)}</div>
+      <div class="grow"><b>${p ? esc(p.name) : 'Tu compañero de estudio'}</b><br><small class="muted">${!p ? 'Recibe tu huevo mágico 🥚' : p.hatched ? STAGES[p.stage] : `Estudia ${Math.max(0, 120 - Math.round(p.eggMin))} min más para que nazca`}</small></div>
       <span class="chev">›</span>
     </button>`;
 

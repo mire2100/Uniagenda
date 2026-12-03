@@ -1,56 +1,89 @@
-// Artículos de la tienda de la mascota. Se pagan solo con monedas 🪙 o diamantes 💎 (nunca dinero real).
-// kind: food (se gasta), toy (juguete), care (cuidado), clothes (ropa), decor (decoración)
+// Tienda de la mascota (precios iguales a la app de iPhone).
+// Se paga solo con monedas 🪙 o diamantes 💎: nunca con dinero real.
+//
+// kind:
+//   food    → se compra y se come al momento (sube energía o felicidad)
+//   toy     → se usa al momento: juguetes y cuidados (baño, cepillado, música, siesta)
+//   clothes → se compra una vez y se pone o se quita; el color se puede cambiar gratis
+//   fur     → color de pelaje
+//   decor   → se compra una vez y se arrastra por la habitación
+// effect: cuánto sube cada barra (en %). Todo cuidado suma además +3 % de felicidad.
 
 export const ITEMS = {
-  // Comida — sube energía y felicidad
-  manzana: { kind: 'food', name: 'Manzana', emoji: '🍎', coins: 5, effect: { energy: 8, happy: 2 } },
-  fresa: { kind: 'food', name: 'Fresas', emoji: '🍓', coins: 6, effect: { energy: 8, happy: 4 } },
-  zanahoria: { kind: 'food', name: 'Zanahoria', emoji: '🥕', coins: 5, effect: { energy: 9, happy: 2 } },
-  galleta: { kind: 'food', name: 'Galleta', emoji: '🍪', coins: 8, effect: { energy: 10, happy: 6 } },
-  pescado: { kind: 'food', name: 'Pescado', emoji: '🐟', coins: 10, effect: { energy: 14, happy: 5 } },
-  pizza: { kind: 'food', name: 'Pizza', emoji: '🍕', coins: 12, effect: { energy: 16, happy: 8 } },
-  miel: { kind: 'food', name: 'Miel', emoji: '🍯', coins: 14, effect: { energy: 14, happy: 10 } },
-  sushi: { kind: 'food', name: 'Sushi', emoji: '🍣', coins: 15, effect: { energy: 18, happy: 8 } },
-  pastel: { kind: 'food', name: 'Pastel', emoji: '🍰', coins: 20, effect: { energy: 18, happy: 15 } },
+  // Alimentar
+  fresas: { kind: 'food', name: 'Fresas', emoji: '🍓', coins: 3, effect: { energy: 12 } },
+  manzana: { kind: 'food', name: 'Manzana', emoji: '🍎', coins: 3, effect: { energy: 12 } },
+  onigiri: { kind: 'food', name: 'Onigiri', emoji: '🍙', coins: 5, effect: { energy: 20 } },
+  bubbletea: { kind: 'food', name: 'Bubble tea', emoji: '🧋', coins: 6, effect: { energy: 22 } },
+  pastelito: { kind: 'food', name: 'Pastelito', emoji: '🍰', coins: 8, effect: { happy: 25 } },
+  sushi: { kind: 'food', name: 'Sushi', emoji: '🍣', coins: 10, effect: { energy: 40 } },
 
-  // Juguetes — cada uno con su propia animación
-  ovillo: { kind: 'toy', name: 'Ovillo', emoji: '🧶', coins: 40, anim: 'roll', effect: { happy: 15, energy: -3 } },
-  pelota: { kind: 'toy', name: 'Pelota', emoji: '⚽', coins: 40, anim: 'bounce', effect: { happy: 15, energy: -4 } },
-  cometa: { kind: 'toy', name: 'Cometa', emoji: '🪁', coins: 80, anim: 'kite', effect: { happy: 20, energy: -3 } },
-  videojuego: { kind: 'toy', name: 'Videojuego', emoji: '🎮', diamonds: 3, anim: 'game', effect: { happy: 25, rest: -2 } },
+  // Jugar (cada juguete tiene su propia animación)
+  ovillo: { kind: 'toy', name: 'Ovillo', emoji: '🧶', coins: 4, anim: 'roll', effect: { happy: 15 } },
+  pelota: { kind: 'toy', name: 'Pelota', emoji: '⚽', coins: 4, anim: 'bounce', effect: { happy: 15 } },
+  cometa: { kind: 'toy', name: 'Cometa', emoji: '🪁', coins: 6, anim: 'kite', effect: { happy: 22 } },
+  videojuego: { kind: 'toy', name: 'Videojuego', emoji: '🎮', coins: 10, anim: 'game', effect: { happy: 35 } },
 
-  // Cuidado
-  esponja: { kind: 'care', name: 'Esponja (baño)', emoji: '🧽', coins: 0, anim: 'bath', effect: { hygiene: 30 } },
-  cepillo: { kind: 'care', name: 'Cepillo', emoji: '🪥', coins: 0, anim: 'brush', effect: { hygiene: 15, happy: 3 } },
-  camita: { kind: 'care', name: 'Camita (siesta)', emoji: '🛏️', coins: 0, anim: 'nap', effect: { rest: 35, energy: 5 } },
-  audifonos: { kind: 'care', name: 'Audífonos (música suave)', emoji: '🎧', coins: 60, anim: 'music', effect: { happy: 12, rest: 10 } },
+  // Cuidar
+  bano: { kind: 'care', name: 'Baño de burbujas', emoji: '🧽', coins: 5, anim: 'bath', effect: { hygiene: 40 } },
+  cepillado: { kind: 'care', name: 'Cepillado', emoji: '🪥', coins: 2, anim: 'brush', effect: { hygiene: 15 } },
+  musica: { kind: 'care', name: 'Música suave', emoji: '🎧', coins: 3, anim: 'music', effect: { rest: 20 } },
+  siesta: { kind: 'care', name: 'Siesta', emoji: '😴', coins: 0, anim: 'nap', effect: { rest: 35 }, oncePerHour: true },
 
-  // Ropa — color personalizable
-  gorro: { kind: 'clothes', slot: 'head', name: 'Gorro de lana', emoji: '🧢', coins: 50 },
-  sombrero: { kind: 'clothes', slot: 'head', name: 'Sombrero', emoji: '👒', coins: 70 },
-  mono: { kind: 'clothes', slot: 'head', name: 'Moño', emoji: '🎀', coins: 40 },
-  corona: { kind: 'clothes', slot: 'head', name: 'Corona', emoji: '👑', diamonds: 5 },
-  bufanda: { kind: 'clothes', slot: 'neck', name: 'Bufanda', emoji: '🧣', coins: 50 },
-  bandana: { kind: 'clothes', slot: 'neck', name: 'Bandana', emoji: '🔺', coins: 45 },
-  corbatin: { kind: 'clothes', slot: 'neck', name: 'Corbatín', emoji: '🎀', coins: 45 },
-  lentes: { kind: 'clothes', slot: 'face', name: 'Lentes', emoji: '👓', coins: 60 },
-  gafas: { kind: 'clothes', slot: 'face', name: 'Gafas de sol', emoji: '🕶️', coins: 80 },
+  // Ropa · cabeza
+  gorro: { kind: 'clothes', slot: 'head', name: 'Gorrito de lana', emoji: '🧶', coins: 20, color: '#FF9EB5' },
+  mono: { kind: 'clothes', slot: 'head', name: 'Lazo', emoji: '🎀', coins: 15, color: '#FF7FAA' },
+  boina: { kind: 'clothes', slot: 'head', name: 'Boina', emoji: '🧢', coins: 25, color: 'accent' },
+  enfermeria: { kind: 'clothes', slot: 'head', name: 'Gorro de enfermería', emoji: '⛑️', coins: 25, color: '#FFFFFF' },
+  flores: { kind: 'clothes', slot: 'head', name: 'Corona de flores', emoji: '🌸', coins: 25, color: '#FFB3C7' },
+  birrete: { kind: 'clothes', slot: 'head', name: 'Birrete', emoji: '🎓', coins: 30, color: '#3A3550' },
+  copa: { kind: 'clothes', slot: 'head', name: 'Sombrero de copa', emoji: '🎩', coins: 35, color: '#3A3550' },
+  mago: { kind: 'clothes', slot: 'head', name: 'Sombrero de mago', emoji: '🧙', coins: 40, color: '#9B7BFF' },
+  corona: { kind: 'clothes', slot: 'head', name: 'Corona', emoji: '👑', diamonds: 1, color: '#FFC93C' },
+  // Ropa · gafas
+  lentes: { kind: 'clothes', slot: 'face', name: 'Gafas redondas', emoji: '👓', coins: 20, color: '#5A4A3A' },
+  gafas: { kind: 'clothes', slot: 'face', name: 'Gafas de sol', emoji: '🕶️', coins: 25, color: '#2E2A3A' },
+  corazones: { kind: 'clothes', slot: 'face', name: 'Gafas de corazón', emoji: '💗', coins: 30, color: '#FF5D8F' },
+  estrellas: { kind: 'clothes', slot: 'face', name: 'Gafas de estrella', emoji: '⭐️', coins: 35, color: '#FFC93C' },
+  // Ropa · cuerpo
+  bata: { kind: 'clothes', slot: 'body', name: 'Bata de doctor', emoji: '🥼', coins: 50, color: '#FFFFFF' },
+  pijama: { kind: 'clothes', slot: 'body', name: 'Pijama quirúrgico', emoji: '🩺', coins: 45, color: '#7FD1C7' },
+  sueter: { kind: 'clothes', slot: 'body', name: 'Suéter', emoji: '🧥', coins: 40, color: 'accent' },
+  sudadera: { kind: 'clothes', slot: 'body', name: 'Sudadera', emoji: '👕', coins: 40, color: '#9ED8FF' },
+  // Ropa · cuello
+  estetoscopio: { kind: 'clothes', slot: 'neck', name: 'Estetoscopio', emoji: '🩺', coins: 30, color: '#3A3550' },
+  bufanda: { kind: 'clothes', slot: 'neck', name: 'Bufanda', emoji: '🧣', coins: 18, color: '#FF7F7F' },
+  corbatin: { kind: 'clothes', slot: 'neck', name: 'Corbatín', emoji: '🎀', coins: 15, color: 'accent' },
+  collar: { kind: 'clothes', slot: 'neck', name: 'Collar de corazón', emoji: '💖', coins: 15, color: '#FF5D8F' },
 
-  // Decoración — se arrastra y se coloca en la habitación
-  planta: { kind: 'decor', name: 'Planta', emoji: '🪴', coins: 30 },
-  cactus: { kind: 'decor', name: 'Cactus', emoji: '🌵', coins: 20 },
-  libros: { kind: 'decor', name: 'Libros', emoji: '📚', coins: 25 },
-  cuadro: { kind: 'decor', name: 'Cuadro', emoji: '🖼️', coins: 35 },
-  reloj: { kind: 'decor', name: 'Reloj', emoji: '🕰️', coins: 35 },
-  osito: { kind: 'decor', name: 'Osito', emoji: '🧸', coins: 45 },
-  sofa: { kind: 'decor', name: 'Sofá', emoji: '🛋️', coins: 60 },
-  globo: { kind: 'decor', name: 'Globo', emoji: '🎈', coins: 15 },
-  estetoscopio: { kind: 'decor', name: 'Estetoscopio', emoji: '🩺', coins: 50 },
-  microscopio: { kind: 'decor', name: 'Microscopio', emoji: '🔬', coins: 70 },
-  trofeo: { kind: 'decor', name: 'Trofeo', emoji: '🏆', diamonds: 3 },
-  arcoiris: { kind: 'decor', name: 'Arcoíris', emoji: '🌈', diamonds: 2 },
-  bola: { kind: 'decor', name: 'Bola disco', emoji: '🪩', diamonds: 2 },
+  // Pelaje
+  'fur.natural': { kind: 'fur', fur: 'natural', name: 'Natural', emoji: '🐾', coins: 0 },
+  'fur.blanco': { kind: 'fur', fur: 'blanco', name: 'Blanco', emoji: '⚪️', coins: 10 },
+  'fur.crema': { kind: 'fur', fur: 'crema', name: 'Crema', emoji: '🟡', coins: 15 },
+  'fur.gris': { kind: 'fur', fur: 'gris', name: 'Gris nube', emoji: '🩶', coins: 15 },
+  'fur.naranja': { kind: 'fur', fur: 'naranja', name: 'Naranja', emoji: '🟠', coins: 20 },
+  'fur.cafe': { kind: 'fur', fur: 'cafe', name: 'Café', emoji: '🟤', coins: 20 },
+  'fur.negro': { kind: 'fur', fur: 'negro', name: 'Negro', emoji: '⚫️', coins: 25 },
+  'fur.acento': { kind: 'fur', fur: 'acento', name: 'Color de tu app', emoji: '🎨', coins: 30 },
+
+  // Decorar (x, y = lugar inicial en la habitación, en %)
+  planta: { kind: 'decor', name: 'Planta', emoji: '🪴', coins: 0, x: 12, y: 80 },
+  libros: { kind: 'decor', name: 'Libros', emoji: '📚', coins: 0, x: 82, y: 36 },
+  vela: { kind: 'decor', name: 'Vela aromática', emoji: '🕯️', coins: 8, x: 92, y: 36 },
+  cactus: { kind: 'decor', name: 'Cactus', emoji: '🌵', coins: 10, x: 8, y: 46 },
+  cuadro: { kind: 'decor', name: 'Cuadro', emoji: '🖼️', coins: 12, x: 60, y: 14 },
+  estrella: { kind: 'decor', name: 'Lámpara estrella', emoji: '⭐️', coins: 15, x: 68, y: 34 },
+  peluche: { kind: 'decor', name: 'Peluche', emoji: '🧸', coins: 15, x: 26, y: 86 },
+  alfombra: { kind: 'decor', name: 'Alfombra', emoji: '🟣', coins: 20, x: 50, y: 92 },
+  esqueleto: { kind: 'decor', name: 'Esqueleto de anatomía', emoji: '💀', coins: 25, x: 92, y: 58 },
+  camita: { kind: 'decor', name: 'Camita', emoji: '🛏️', coins: 30, x: 84, y: 76 },
+  microscopio: { kind: 'decor', name: 'Microscopio', emoji: '🔬', coins: 30, x: 30, y: 62 },
+  escritorio: { kind: 'decor', name: 'Escritorio', emoji: '🖥️', coins: 35, x: 14, y: 64 },
+  sofa: { kind: 'decor', name: 'Sofá', emoji: '🛋️', coins: 40, x: 80, y: 88 },
+  arcoiris: { kind: 'decor', name: 'Arcoíris', emoji: '🌈', diamonds: 1, x: 50, y: 10 },
 };
 
-export const KIND_LABEL = { food: 'Comida', toy: 'Juguetes', care: 'Cuidado', clothes: 'Ropa', decor: 'Decoración' };
+export const KIND_LABEL = { clothes: 'Ropa', fur: 'Pelaje', decor: 'Decoración' };
+export const SLOT_LABEL = { head: 'Cabeza', face: 'Gafas', neck: 'Cuello', body: 'Ropa' };
+export const EGG_PRICE_DIAMONDS = 2;
 export const priceLabel = (it) => (it.diamonds ? `${it.diamonds} 💎` : it.coins ? `${it.coins} 🪙` : 'Gratis');

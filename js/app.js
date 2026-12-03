@@ -85,4 +85,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 // Para depurar desde la consola del navegador.
-window.UniAgenda = { state: () => state };
+window.UniAgenda = { state: () => state, save };

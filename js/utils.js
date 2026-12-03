@@ -50,8 +50,11 @@ export function luminance(hex) {
   const [r, g, b] = hexToRgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
-/** Texto que se lee bien encima de un color (negro si el color es claro, blanco si es oscuro). */
-export const textOn = (hex) => (luminance(hex) > 0.45 ? '#1c1c1e' : '#ffffff');
+/** Texto que se lee bien encima de un color (negro si el color es claro, blanco si es oscuro). Misma regla que la app de iPhone. */
+export function textOn(hex) {
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 0.62 ? '#1c1c1e' : '#ffffff';
+}
 export function mix(hex, other, amount) {
   const a = hexToRgb(hex), b = hexToRgb(other);
   return rgbToHex(...a.map((v, i) => v + (b[i] - v) * amount));
@@ -60,3 +63,14 @@ export function alpha(hex, a) { const [r, g, b] = hexToRgb(hex); return `rgba(${
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const round1 = (n) => Math.round(n * 10) / 10;
+
+/** Primer emoji/carácter completo (respeta emojis compuestos como 🧑‍🏫). */
+export function firstGrapheme(str, fallback = '') {
+  const t = String(str || '').trim();
+  if (!t) return fallback;
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const seg = new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(t)[Symbol.iterator]().next().value;
+    return seg ? seg.segment : fallback;
+  }
+  return t.slice(0, 8);
+}

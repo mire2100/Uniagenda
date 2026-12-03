@@ -7,6 +7,7 @@ import { esc, uid, parseD, fmtDateLong, cap, MONTHS, todayKey, daysBetween, alph
 import { examLabel, partOptions } from '../queries.js';
 import { fmtGrade, gradeClass } from '../grades.js';
 import { setGradeReward, rewardText } from '../rewards.js';
+import { celebrateGrade } from '../celebrate.js';
 
 const max = () => state.settings.scaleMax || 100;
 const range = (a, b) => { const x = parseD(a), y = parseD(b); return `${x.getDate()} ${MONTHS[x.getMonth()].slice(0, 3)} – ${y.getDate()} ${MONTHS[y.getMonth()].slice(0, 3)} ${y.getFullYear()}`; };
@@ -16,10 +17,11 @@ function weekForm(w) {
   formSheet({
     title: isNew ? 'Nueva semana de exámenes' : 'Editar semana',
     fields: [
+      { name: 'kind', label: 'Tipo', type: 'select', value: w?.kind || 'partial', options: [{ value: 'partial', label: '📝 Parciales' }, { value: 'final', label: '🏁 Finales' }] },
       { name: 'name', label: 'Nombre', value: w?.name || '', required: true, placeholder: 'Ej. Primeros parciales' },
       { name: 'start', label: 'Desde', type: 'date', value: w?.start || todayKey(), required: true },
       { name: 'end', label: 'Hasta', type: 'date', value: w?.end || todayKey(), required: true },
-      { name: 'color', label: 'Color', type: 'color', value: w?.color || '#FF9500' },
+      { name: 'color', label: 'Color', type: 'color', value: w?.color || '#FF6B6B' },
     ],
     onSubmit(v) {
       if (v.end < v.start) [v.start, v.end] = [v.end, v.start];
@@ -87,8 +89,7 @@ function markDone(e) {
       e.done = true; e.grade = v.grade;
       const r = setGradeReward('exam:' + e.id, v.grade);
       save(); rerender();
-      const t = rewardText(r);
-      toast(t ? `¡Bien! ${t}` : 'Examen marcado como hecho ✅', 3500);
+      celebrateGrade(r, v.grade, examLabel(e), 'Examen marcado como hecho ✅');
     },
   });
 }
@@ -115,7 +116,7 @@ export function html() {
     list.forEach((e) => used.add(e.id));
     const status = w.end < k ? 'Terminó' : w.start <= k ? 'En curso' : `Faltan ${daysBetween(new Date(), parseD(w.start))} días`;
     return `<section class="card exam-week" style="--c:${w.color};--soft:${alpha(w.color, 0.14)}">
-      <button class="exam-week-head" data-week="${w.id}"><div><b>${esc(w.name)}</b><div class="small">${range(w.start, w.end)}</div></div><span class="pill-mini">${status}</span></button>
+      <button class="exam-week-head" data-week="${w.id}"><div><b>${w.kind === 'final' ? '🏁' : '📝'} ${esc(w.name)}</b><div class="small">${range(w.start, w.end)}</div></div><span class="pill-mini">${status}</span></button>
       ${list.map(examRow).join('') || '<div class="muted small pad-s">Sin exámenes en estas fechas</div>'}
       <button class="link pad-s" data-addexam="${w.start}">+ Agregar examen</button></section>`;
   });

@@ -5,20 +5,28 @@ import { dkey, mondayOf } from './utils.js';
 const KEY = 'uniagenda.v1';
 export const DATA_VERSION = 1;
 
+// Igual que en la app de iPhone. "personal" = no pertenece a una materia (gym, comprar un pastel…).
+// "presents" = se presenta o se asiste (examen, exposición); si no, "vence".
 export const DEFAULT_TYPES = [
-  { id: 'tarea', name: 'Tarea', emoji: '📝', color: '#007AFF' },
-  { id: 'investigacion', name: 'Investigación', emoji: '🔬', color: '#AF52DE' },
-  { id: 'exposicion', name: 'Exposición', emoji: '🎤', color: '#FF9500' },
-  { id: 'leccion', name: 'Lección', emoji: '📖', color: '#34C759' },
-  { id: 'examen', name: 'Examen', emoji: '🧪', color: '#FF3B30' },
-  { id: 'taller', name: 'Taller', emoji: '🛠️', color: '#32ADE6' },
-  { id: 'otro', name: 'Otro', emoji: '📌', color: '#8E8E93' },
+  { id: 'tarea', name: 'Tarea', emoji: '✏️', color: '#5B8DEF' },
+  { id: 'investigacion', name: 'Investigación', emoji: '🔎', color: '#A66CFF' },
+  { id: 'exposicion', name: 'Exposición', emoji: '🎤', color: '#FF9F43', presents: true },
+  { id: 'leccion', name: 'Lección', emoji: '🧑‍🏫', color: '#00C48C', presents: true },
+  { id: 'examen', name: 'Examen', emoji: '🧠', color: '#FF6B6B', presents: true },
+  { id: 'taller', name: 'Taller', emoji: '🛠️', color: '#00B8D9', presents: true },
+  { id: 'personal', name: 'Personal', emoji: '⭐️', color: '#FF6B6B', personal: true },
+];
+export const TYPE_SUGGESTIONS = [
+  { name: 'Caso clínico', emoji: '🩺', presents: true }, { name: 'Seminario', emoji: '🧑‍⚕️', presents: true },
+  { name: 'Laboratorio', emoji: '🔬', presents: true }, { name: 'Rotación / Guardia', emoji: '🏥', presents: true },
+  { name: 'Historia clínica', emoji: '📋' }, { name: 'Simulación', emoji: '🫀', presents: true },
+  { name: 'Práctica', emoji: '🧪', presents: true }, { name: 'Proyecto', emoji: '🛠️' }, { name: 'Lectura', emoji: '📖' }, { name: 'Quiz', emoji: '❓', presents: true },
 ];
 
 export function defaults() {
   return {
     version: DATA_VERSION,
-    profile: { name: '', accent: '#007AFF', theme: 'auto', scheduleLabel: 'emoji' },
+    profile: { name: '', accent: '#6C5CE7', theme: 'auto', scheduleLabel: 'emoji' },
     settings: { scaleMax: 100, passMark: 70 },
     types: DEFAULT_TYPES.map((t) => ({ ...t })),
     tasks: [], // {id,title,typeId,date,time,duration,reminder,subjectId,notes,done}
@@ -35,13 +43,14 @@ export function defaults() {
     wallet: { coins: 0, diamonds: 0 },
     rewardLedger: {}, // clave de nota -> {c,d} ya pagados (evita pagos dobles)
     notified: {}, // recordatorios ya avisados
-    pet: {
-      hatched: false, eggMin: 0, taps: 0, species: null, name: '', stage: 0,
-      stats: { happy: 85, energy: 85, hygiene: 85, rest: 85 },
-      lastDecay: Date.now(), weekStart: dkey(mondayOf(new Date())),
-      food: {}, owned: ['esponja', 'cepillo', 'camita'],
-      outfit: { head: null, neck: null, face: null }, colors: {},
-      decor: [], // {id,item,x,y} en % de la habitación
+    // Mascotas: colección de compañeros + cosas compartidas (ropa comprada, decoración…)
+    pets: [], // {id,name,eggPattern,eggColor,species,hatched,eggMin,taps,stage,stats,lastDecay,weekStart,outfit,fur,lastNap,gaveFreeEgg}
+    activePet: null,
+    petShop: {
+      owned: ['planta', 'libros', 'fur.natural'],
+      decor: [{ id: 'd1', item: 'planta', x: 12, y: 80 }, { id: 'd2', item: 'libros', x: 82, y: 36 }],
+      colors: {}, // color elegido para cada prenda
+      freeEggs: 0,
     },
   };
 }
@@ -58,6 +67,24 @@ function fill(target, def) {
 
 export function migrate(s) {
   const d = defaults();
+  // Versión 0.1: había una sola mascota en `pet`. Se pasa a la colección.
+  if (s.pet && !s.pets) {
+    const old = s.pet;
+    s.pets = [{
+      id: 'p1', name: old.name || 'Lumi', eggPattern: 0, eggColor: '#FFF4D6', species: old.species, hatched: !!old.hatched,
+      eggMin: old.eggMin || 0, taps: old.taps || 0, stage: old.stage || 0, stats: old.stats || { happy: 85, energy: 85, hygiene: 85, rest: 85 },
+      lastDecay: old.lastDecay || Date.now(), weekStart: old.weekStart || dkey(mondayOf(new Date())), outfit: Object.fromEntries(Object.entries(old.outfit || {}).filter(([, v]) => ['gorro', 'mono', 'corona', 'bufanda', 'corbatin', 'lentes', 'gafas'].includes(v))), fur: 'natural', lastNap: 0, gaveFreeEgg: (old.stage || 0) >= 3,
+    }];
+    s.activePet = 'p1';
+    const known = ['gorro', 'mono', 'corona', 'bufanda', 'corbatin', 'lentes', 'gafas', 'planta', 'cactus', 'libros', 'cuadro', 'sofa', 'microscopio', 'arcoiris'];
+    s.petShop = {
+      owned: [...new Set(['planta', 'libros', 'fur.natural', ...(old.owned || []).filter((x) => known.includes(x))])],
+      decor: (old.decor || []).filter((d) => known.includes(d.item)), colors: old.colors || {}, freeEggs: 0,
+    };
+    // Las prendas guardan su color por prenda (ya no por parte del cuerpo).
+    for (const [slot, item] of Object.entries(old.outfit || {})) if (item && old.colors?.[slot]) s.petShop.colors[item] = old.colors[slot];
+    delete s.pet;
+  }
   fill(s, d);
   s.study.timer = s.study.timer || null;
   s.version = DATA_VERSION;

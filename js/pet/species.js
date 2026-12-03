@@ -2,28 +2,30 @@
 // Todas comparten la misma base (cuerpo redondo) y la boca en el mismo lugar,
 // así la comida siempre "entra" en la boca. Solo el dragón tiene alas.
 
+// Rarezas y probabilidades iguales a la app de iPhone (suman 100 %).
 export const RARITY = {
-  comun: { label: 'Común', color: '#8E8E93', weight: 10 },
-  poco: { label: 'Poco común', color: '#34C759', weight: 6 },
-  raro: { label: 'Rara', color: '#007AFF', weight: 3 },
-  legendario: { label: 'Legendaria', color: '#AF52DE', weight: 1 },
+  comun: { label: 'Común', color: '#8C99A6', chance: 45, stars: '★' },
+  poco: { label: 'Poco común', color: '#40B373', chance: 30, stars: '★★' },
+  raro: { label: 'Raro', color: '#408CF2', chance: 15, stars: '★★★' },
+  epico: { label: 'Épico', color: '#9E61F2', chance: 8, stars: '★★★★' },
+  legendario: { label: 'Legendario', color: '#F2A61A', chance: 2, stars: '★★★★★' },
 };
 
 export const SPECIES = {
-  gato: { name: 'Gato', emoji: '🐱', rarity: 'comun', body: '#F4A261', belly: '#FFE3C2', ears: 'pointy', inner: '#F7B2B7', tail: 'cat', mouth: 'w', nose: '#E07A7A', whiskers: true },
-  conejo: { name: 'Conejo', emoji: '🐰', rarity: 'comun', body: '#F1EEF0', belly: '#FFFFFF', ears: 'long', inner: '#F7B2C4', mouth: 'w', nose: '#F28CA8', whiskers: true, tail: 'puff' },
-  perro: { name: 'Perro', emoji: '🐶', rarity: 'comun', body: '#E0B07A', belly: '#FFF1DC', ears: 'floppy', earColor: '#9C6B43', mouth: 'smile', nose: '#3B2B25', tail: 'stub', spot: '#C08A55' },
-  rana: { name: 'Rana', emoji: '🐸', rarity: 'comun', body: '#7DC873', belly: '#DDF3C4', ears: 'none', mouth: 'wide', eyeY: 74, frog: true },
-  pinguino: { name: 'Pingüino', emoji: '🐧', rarity: 'comun', body: '#34405E', belly: '#FFFFFF', ears: 'none', mouth: 'beak', beak: '#FFA53A', feet: '#FFA53A', flippers: true, bigBelly: true },
-  zorro: { name: 'Zorro', emoji: '🦊', rarity: 'poco', body: '#F08A3E', belly: '#FFF6EE', ears: 'pointy', inner: '#3B2B25', earTip: true, tail: 'fox', mouth: 'w', nose: '#3B2B25', muzzleWhite: true },
-  oso: { name: 'Oso', emoji: '🐻', rarity: 'poco', body: '#9C6B4E', belly: '#D9B48F', ears: 'round', inner: '#D9B48F', mouth: 'smile', nose: '#3B2B25', muzzle: '#D9B48F' },
-  buho: { name: 'Búho', emoji: '🦉', rarity: 'poco', body: '#8D6E63', belly: '#E8D3B9', ears: 'tufts', mouth: 'beak', beak: '#F2A93B', owl: true, feet: '#F2A93B' },
-  mapache: { name: 'Mapache', emoji: '🦝', rarity: 'poco', body: '#9EA3AB', belly: '#E3E5E8', ears: 'round', inner: '#E3E5E8', mouth: 'w', nose: '#2B2B2B', mask: true, tail: 'ringed', whiskers: true },
-  nutria: { name: 'Nutria', emoji: '🦦', rarity: 'poco', body: '#8B5A3C', belly: '#E9C9A8', ears: 'small', mouth: 'w', nose: '#3B2B25', muzzle: '#E9C9A8', whiskers: true, tail: 'flat' },
-  panda: { name: 'Panda', emoji: '🐼', rarity: 'raro', body: '#FAFAFA', belly: '#FFFFFF', ears: 'round', earColor: '#2B2B2B', inner: '#2B2B2B', mouth: 'smile', nose: '#2B2B2B', patches: true, feet: '#2B2B2B' },
-  ciervo: { name: 'Ciervo', emoji: '🦌', rarity: 'raro', body: '#C68B59', belly: '#F4E1C6', ears: 'side', inner: '#F4C7B0', mouth: 'smile', nose: '#3B2B25', antlers: true, spots: true, muzzle: '#F4E1C6' },
-  dragon: { name: 'Dragón', emoji: '🐲', rarity: 'legendario', body: '#4FB38A', belly: '#F6E7A8', ears: 'horns', mouth: 'smile', wings: '#2F8A68', tail: 'dragon', stripes: true, nostrils: true },
-  unicornio: { name: 'Unicornio', emoji: '🦄', rarity: 'legendario', body: '#FFFFFF', belly: '#FFF4FB', ears: 'pointy', inner: '#F7C6DE', mouth: 'smile', horn: true, mane: true },
+  gato: { name: 'Gatito', emoji: '🐱', rarity: 'comun', personality: 'Curioso y dormilón. Le encanta acompañarte en las noches de estudio.', body: '#F4A261', belly: '#FFE3C2', ears: 'pointy', inner: '#F7B2B7', tail: 'cat', mouth: 'w', nose: '#E07A7A', whiskers: true },
+  conejo: { name: 'Conejito', emoji: '🐰', rarity: 'comun', personality: 'Tierno y veloz. Salta de alegría con cada Pomodoro.', body: '#F1EEF0', belly: '#FFFFFF', ears: 'long', inner: '#F7B2C4', mouth: 'w', nose: '#F28CA8', whiskers: true, tail: 'puff' },
+  perro: { name: 'Perrito', emoji: '🐶', rarity: 'comun', personality: 'Leal y entusiasta. Siempre te espera para estudiar.', body: '#E0B07A', belly: '#FFF1DC', ears: 'floppy', earColor: '#9C6B43', mouth: 'smile', nose: '#3B2B25', tail: 'stub', spot: '#C08A55' },
+  rana: { name: 'Ranita', emoji: '🐸', rarity: 'comun', personality: 'Alegre y saltarina. Croa cuando terminas un tema.', body: '#7DC873', belly: '#DDF3C4', ears: 'none', mouth: 'wide', eyeY: 74, frog: true },
+  pinguino: { name: 'Pingüino', emoji: '🐧', rarity: 'poco', personality: 'Elegante y ordenado. Le gustan los apuntes limpios.', body: '#34405E', belly: '#FFFFFF', ears: 'none', mouth: 'beak', beak: '#FFA53A', feet: '#FFA53A', flippers: true, bigBelly: true },
+  zorro: { name: 'Zorrito', emoji: '🦊', rarity: 'poco', personality: 'Astuto y juguetón. Encuentra atajos para memorizar.', body: '#F08A3E', belly: '#FFF6EE', ears: 'pointy', inner: '#3B2B25', earTip: true, tail: 'fox', mouth: 'w', nose: '#3B2B25', muzzleWhite: true },
+  oso: { name: 'Osito', emoji: '🐻', rarity: 'comun', personality: 'Tranquilo y abrazable. Ama la miel y los repasos largos.', body: '#9C6B4E', belly: '#D9B48F', ears: 'round', inner: '#D9B48F', mouth: 'smile', nose: '#3B2B25', muzzle: '#D9B48F' },
+  buho: { name: 'Búho', emoji: '🦉', rarity: 'raro', personality: 'Sabio y nocturno. El mejor compañero para estudiar de noche.', body: '#8D6E63', belly: '#E8D3B9', ears: 'tufts', mouth: 'beak', beak: '#F2A93B', owl: true, feet: '#F2A93B' },
+  mapache: { name: 'Mapache', emoji: '🦝', rarity: 'raro', personality: 'Ingenioso y curioso. Colecciona datos interesantes.', body: '#9EA3AB', belly: '#E3E5E8', ears: 'round', inner: '#E3E5E8', mouth: 'w', nose: '#2B2B2B', mask: true, tail: 'ringed', whiskers: true },
+  nutria: { name: 'Nutria', emoji: '🦦', rarity: 'poco', personality: 'Cariñosa y creativa. Toma tu mano en los exámenes.', body: '#8B5A3C', belly: '#E9C9A8', ears: 'small', mouth: 'w', nose: '#3B2B25', muzzle: '#E9C9A8', whiskers: true, tail: 'flat' },
+  panda: { name: 'Panda', emoji: '🐼', rarity: 'poco', personality: 'Calmado y glotón. Te recuerda tomar descansos.', body: '#FAFAFA', belly: '#FFFFFF', ears: 'round', earColor: '#2B2B2B', inner: '#2B2B2B', mouth: 'smile', nose: '#2B2B2B', patches: true, feet: '#2B2B2B' },
+  ciervo: { name: 'Ciervo', emoji: '🦌', rarity: 'epico', personality: 'Gentil y mágico. Brilla con cada hora de estudio.', body: '#C68B59', belly: '#F4E1C6', ears: 'side', inner: '#F4C7B0', mouth: 'smile', nose: '#3B2B25', antlers: true, spots: true, muzzle: '#F4E1C6' },
+  dragon: { name: 'Dragón', emoji: '🐉', rarity: 'legendario', personality: 'Valiente y legendario. Protege tus metas con fuego.', body: '#4FB38A', belly: '#F6E7A8', ears: 'horns', mouth: 'smile', wings: '#2F8A68', tail: 'dragon', stripes: true, nostrils: true },
+  unicornio: { name: 'Unicornio', emoji: '🦄', rarity: 'legendario', personality: 'Mágico y soñador. Convierte el estudio en algo especial.', body: '#FFFFFF', belly: '#FFF4FB', ears: 'pointy', inner: '#F7C6DE', mouth: 'smile', horn: true, mane: true },
 };
 
 export const STAGES = ['Huevo', 'Bebé', 'Joven', 'Evolucionado'];
@@ -127,6 +129,22 @@ function extras(sp) {
   return s;
 }
 
+// Estrella de 5 puntas (para gafas de estrella).
+function star(cx, cy, R, r) {
+  let d = '';
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rad = i % 2 ? r : R;
+    d += `${i ? 'L' : 'M'}${(cx + rad * Math.cos(a)).toFixed(1)} ${(cy + rad * Math.sin(a)).toFixed(1)} `;
+  }
+  return d + 'Z';
+}
+let clipN = 0;
+// La ropa del cuerpo se recorta con la silueta de la mascota para que le quede "puesta".
+function body(inner) {
+  const id = 'bc' + clipN++;
+  return `<clipPath id="${id}"><ellipse cx="100" cy="122" rx="64.5" ry="58.5"/></clipPath><g clip-path="url(#${id})">${inner}</g>`;
+}
+
 /** SVG del accesorio de ropa en su posición. */
 export function outfitSvg(slot, item, color, sp) {
   if (!item) return '';
@@ -142,6 +160,20 @@ export function outfitSvg(slot, item, color, sp) {
     case 'bufanda': return `<path d="M46 146 Q100 166 154 146 L154 160 Q100 180 46 160 Z" fill="${c}"/><rect x="118" y="158" width="15" height="28" rx="5" fill="${d}"/>`;
     case 'bandana': return `<path d="M66 146 L134 146 L100 176 Z" fill="${c}"/><circle cx="92" cy="154" r="2.5" fill="#fff"/><circle cx="108" cy="154" r="2.5" fill="#fff"/><circle cx="100" cy="164" r="2.5" fill="#fff"/>`;
     case 'corbatin': return `<g transform="translate(100 152)"><path d="M0 0 L-16 -9 L-16 9 Z" fill="${c}"/><path d="M0 0 L16 -9 L16 9 Z" fill="${c}"/><circle r="4.5" fill="${d}"/></g>`;
+    case 'boina': return `<ellipse cx="96" cy="70" rx="46" ry="14" transform="rotate(-8 96 70)" fill="${c}"/><circle cx="96" cy="56" r="4" fill="${d}"/>`;
+    case 'mago': return `<ellipse cx="100" cy="78" rx="50" ry="9" fill="${d}"/><path d="M66 78 L106 6 L134 78 Z" fill="${c}"/><circle cx="96" cy="50" r="3.5" fill="#FFE08A"/><circle cx="112" cy="34" r="2.5" fill="#FFE08A"/><circle cx="116" cy="62" r="3" fill="#FFE08A"/>`;
+    case 'enfermeria': return `<path d="M66 78 Q100 46 134 78 L130 86 L70 86 Z" fill="${c}" stroke="#D9D9DE" stroke-width="2"/><rect x="96" y="58" width="8" height="20" rx="1.5" fill="#FF3B30"/><rect x="90" y="64" width="20" height="8" rx="1.5" fill="#FF3B30"/>`;
+    case 'birrete': return `<path d="M72 64 L72 80 Q100 90 128 80 L128 64 Z" fill="${d}"/><path d="M46 58 L100 40 L154 58 L100 76 Z" fill="${c}"/><circle cx="100" cy="58" r="3" fill="#FFC542"/><path d="M100 58 L142 66 L144 88" stroke="#FFC542" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    case 'flores': return [52, 66, 82, 100, 118, 134, 148].map((x, i) => { const y = 74 - Math.sin((i / 6) * Math.PI) * 12; return `<circle cx="${x}" cy="${y}" r="8" fill="${i % 2 ? '#fff' : c}"/><circle cx="${x}" cy="${y}" r="3" fill="#FFD84A"/>`; }).join('');
+    case 'copa': return `<rect x="76" y="26" width="48" height="46" rx="4" fill="${c}"/><rect x="76" y="58" width="48" height="8" fill="#FF6B6B"/><ellipse cx="100" cy="72" rx="42" ry="7" fill="${d}"/>`;
+    case 'corazones': return [ex[0], ex[1]].map((x) => `<path d="M${x} ${ey + 11} C${x - 16} ${ey} ${x - 12} ${ey - 13} ${x} ${ey - 5} C${x + 12} ${ey - 13} ${x + 16} ${ey} ${x} ${ey + 11} Z" fill="${c}" opacity=".9"/>`).join('') + `<path d="M${ex[0] + 11} ${ey - 3} L${ex[1] - 11} ${ey - 3}" stroke="${c}" stroke-width="3"/>`;
+    case 'estrellas': return [ex[0], ex[1]].map((x) => `<path d="${star(x, ey, 14, 6)}" fill="${c}" opacity=".92"/>`).join('') + `<path d="M${ex[0] + 10} ${ey} L${ex[1] - 10} ${ey}" stroke="${c}" stroke-width="3"/>`;
+    case 'estetoscopio': return `<path d="M68 144 Q100 178 132 144" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M100 160 Q102 172 112 176" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="116" cy="177" r="7" fill="#C7C7CC" stroke="${c}" stroke-width="3"/>`;
+    case 'collar': return `<path d="M64 146 Q100 168 136 146" stroke="${d}" stroke-width="2" fill="none"/><path d="M100 172 C88 162 92 152 100 158 C108 152 112 162 100 172 Z" fill="${c}"/>`;
+    case 'bata': return body(`<rect x="30" y="140" width="140" height="60" fill="${c}"/><path d="M100 146 L84 140 L92 176 Z M100 146 L116 140 L108 176 Z" fill="${d}" opacity=".35"/><path d="M100 146 L100 200" stroke="${d}" stroke-width="2" opacity=".5"/><rect x="112" y="160" width="16" height="12" rx="2" fill="none" stroke="${d}" stroke-width="2" opacity=".5"/><circle cx="104" cy="160" r="2" fill="${d}"/><circle cx="104" cy="170" r="2" fill="${d}"/>`);
+    case 'pijama': return body(`<rect x="30" y="140" width="140" height="60" fill="${c}"/><path d="M84 140 L100 160 L116 140" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/><rect x="66" y="160" width="14" height="10" rx="2" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>`);
+    case 'sueter': return body(`<rect x="30" y="142" width="140" height="60" fill="${c}"/><path d="M40 146 Q100 160 160 146" stroke="${d}" stroke-width="5" fill="none"/>${[60, 72, 84, 96, 108, 120, 132, 144].map((x) => `<path d="M${x} 168 L${x} 190" stroke="${d}" stroke-width="2" opacity=".4"/>`).join('')}`);
+    case 'sudadera': return body(`<rect x="30" y="140" width="140" height="60" fill="${c}"/><path d="M78 168 L122 168 L126 184 L74 184 Z" fill="${d}" opacity=".45"/><path d="M92 146 L90 162 M108 146 L110 162" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`);
     case 'lentes': return `<g stroke="${c}" stroke-width="3.5" fill="rgba(255,255,255,.15)"><circle cx="${ex[0]}" cy="${ey}" r="13"/><circle cx="${ex[1]}" cy="${ey}" r="13"/><path d="M${ex[0] + 13} ${ey} L${ex[1] - 13} ${ey}" fill="none"/></g>`;
     case 'gafas': return `<g fill="${c}"><rect x="${ex[0] - 15}" y="${ey - 9}" width="30" height="18" rx="7"/><rect x="${ex[1] - 15}" y="${ey - 9}" width="30" height="18" rx="7"/><rect x="${ex[0] + 12}" y="${ey - 4}" width="${ex[1] - ex[0] - 24}" height="4"/></g>`;
     default: return '';
@@ -152,8 +184,15 @@ export const headphonesSvg = `<g class="headphones"><path d="M46 104 Q46 40 100 
   <rect x="34" y="94" width="20" height="30" rx="9" fill="#FF375F"/><rect x="146" y="94" width="20" height="30" rx="9" fill="#FF375F"/></g>`;
 
 /** Dibuja la mascota completa. */
+export const FUR_COLORS = {
+  natural: null, blanco: '#FFFFFF', crema: '#FFF1D6', gris: '#DCDCE6', naranja: '#FFCB94', cafe: '#D4AE8A', negro: '#55555F', acento: 'accent',
+};
+
 export function petSvg(speciesId, pet = {}, opts = {}) {
-  const sp = SPECIES[speciesId] || SPECIES.gato;
+  const base = SPECIES[speciesId] || SPECIES.gato;
+  let fur = FUR_COLORS[pet.fur] || null;
+  if (fur === 'accent') fur = opts.accent || getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6C5CE7';
+  const sp = fur ? { ...base, body: fur, earColor: base.earColor && base.ears !== 'floppy' ? base.earColor : base.earColor ? darker(fur, 0.25) : undefined } : base;
   const out = pet.outfit || {}, col = pet.colors || {};
   const feet = sp.feet || darker(sp.body, 0.12);
   const belly = sp.bigBelly
@@ -170,29 +209,44 @@ export function petSvg(speciesId, pet = {}, opts = {}) {
     <ellipse cx="74" cy="178" rx="17" ry="9" fill="${feet}"/><ellipse cx="126" cy="178" rx="17" ry="9" fill="${feet}"/>
     ${flippers}
     <ellipse cx="100" cy="122" rx="64" ry="58" fill="${sp.body}"/>
-    ${belly}${frontEars}${face(sp)}${extras(sp)}
+    ${belly}${outfitSvg('body', out.body, col.body, sp)}${frontEars}${face(sp)}${extras(sp)}
     ${outfitSvg('neck', out.neck, col.neck, sp)}${outfitSvg('face', out.face, col.face, sp)}${outfitSvg('head', out.head, col.head, sp)}
     ${opts.headphones ? headphonesSvg : ''}
   </svg>`;
 }
 
-export function eggSvg(cracks = 0, tint = '#FFF4D6') {
+export const EGG_COLORS = ['#FFF4D6', '#E6D8FF', '#FFD9E3', '#D6EEFF', '#D7F5E3', '#FFE7B8'];
+export const EGG_PATTERNS = ['Manchas', 'Rayas', 'Estrellas', 'Corazones'];
+
+export function eggSvg(cracks = 0, tint = '#FFF4D6', pattern = 0) {
   const crackPaths = [
     'M70 96 L82 104 L76 114 L90 120',
     'M126 84 L116 96 L128 104 L118 114',
     'M84 140 L98 132 L104 144 L118 136',
   ].slice(0, cracks).map((d) => `<path d="${d}" stroke="#7A6A55" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  const id = 'egg' + clipN++;
+  const shape = 'M100 26 C146 26 162 100 160 128 C158 162 134 182 100 182 C66 182 42 162 40 128 C38 100 54 26 100 26 Z';
+  const deco = [
+    `<circle cx="78" cy="78" r="9" fill="#FFC9D6"/><circle cx="124" cy="112" r="12" fill="#C9E6FF"/><circle cx="86" cy="150" r="8" fill="#D8F5C8"/><circle cx="130" cy="64" r="6" fill="#FFE59A"/><circle cx="70" cy="120" r="6" fill="#E3CCFF"/>`,
+    `<path d="M30 80 Q65 66 100 80 T170 80" stroke="#FFB3C7" stroke-width="9" fill="none"/><path d="M30 122 Q65 108 100 122 T170 122" stroke="#9ED8FF" stroke-width="9" fill="none"/><path d="M30 156 Q65 142 100 156 T170 156" stroke="#C8A2FF" stroke-width="9" fill="none"/>`,
+    [[76, 72], [124, 96], [80, 130], [124, 150], [104, 52]].map(([x, y]) => `<path d="${star(x, y, 9, 4)}" fill="#FFD84A"/>`).join(''),
+    [[78, 76], [124, 100], [82, 136], [122, 152]].map(([x, y]) => `<path d="M${x} ${y + 7} C${x - 10} ${y} ${x - 7} ${y - 8} ${x} ${y - 3} C${x + 7} ${y - 8} ${x + 10} ${y} ${x} ${y + 7} Z" fill="#FF8FAB"/>`).join(''),
+  ][pattern] || '';
   return `<svg class="pet-svg egg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="Huevo">
     <ellipse cx="100" cy="182" rx="50" ry="8" fill="rgba(0,0,0,.12)"/>
-    <path d="M100 26 C146 26 162 100 160 128 C158 162 134 182 100 182 C66 182 42 162 40 128 C38 100 54 26 100 26 Z" fill="${tint}" stroke="#E8D7AE" stroke-width="3"/>
-    <circle cx="78" cy="78" r="9" fill="#FFC9D6"/><circle cx="124" cy="112" r="12" fill="#C9E6FF"/><circle cx="86" cy="150" r="8" fill="#D8F5C8"/><circle cx="130" cy="64" r="6" fill="#FFE59A"/>
+    <clipPath id="${id}"><path d="${shape}"/></clipPath>
+    <path d="${shape}" fill="${tint}" stroke="#E8D7AE" stroke-width="3"/>
+    <g clip-path="url(#${id})">${deco}</g>
+    <ellipse cx="78" cy="62" rx="10" ry="16" transform="rotate(25 78 62)" fill="#fff" opacity=".55"/>
     ${crackPaths}</svg>`;
 }
 
-export function pickRandomSpecies() {
-  const ids = Object.keys(SPECIES);
-  const total = ids.reduce((a, id) => a + RARITY[SPECIES[id].rarity].weight, 0);
-  let r = Math.random() * total;
-  for (const id of ids) { r -= RARITY[SPECIES[id].rarity].weight; if (r <= 0) return id; }
-  return ids[0];
+/** Sorteo por rareza (probabilidades de arriba); si se puede, sale una especie que aún no tienes. */
+export function pickRandomSpecies(owned = []) {
+  let roll = Math.random() * 100, rarity = 'comun';
+  for (const [k, r] of Object.entries(RARITY)) { if (roll < r.chance) { rarity = k; break; } roll -= r.chance; }
+  const pool = Object.keys(SPECIES).filter((id) => SPECIES[id].rarity === rarity);
+  const fresh = pool.filter((id) => !owned.includes(id));
+  const list = fresh.length ? fresh : pool;
+  return list[Math.floor(Math.random() * list.length)];
 }

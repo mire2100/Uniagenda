@@ -7,12 +7,18 @@ import { notify } from './notify.js';
 import { rerender } from './router.js';
 
 export const METHODS = {
-  pomodoro: { name: 'Pomodoro', desc: '25 / 5 · largo 15 cada 4', work: 25, brk: 5, long: 15, every: 4 },
-  m5217: { name: '52 / 17', desc: '52 de enfoque, 17 de descanso', work: 52, brk: 17 },
-  ultradiano: { name: 'Ultradiano', desc: '90 / 20', work: 90, brk: 20 },
-  bloques: { name: 'Bloques', desc: '45 / 10', work: 45, brk: 10 },
-  sprint: { name: 'Sprint', desc: '15 / 3', work: 15, brk: 3 },
-  custom: { name: 'Personalizado', desc: 'Tú eliges', custom: true },
+  // Igual que en la app de iPhone.
+  pomodoro: { emoji: '🍅', name: 'Pomodoro', desc: '25 / 5 · largo 15 cada 4', work: 25, brk: 5, long: 15, every: 4,
+    summary: '25 min de estudio y 5 de descanso. Cada 4 rondas, descanso largo de 15.' },
+  m5217: { emoji: '⏱️', name: '52 / 17', desc: '52 de enfoque, 17 de descanso', work: 52, brk: 17,
+    summary: '52 min de concentración y 17 de descanso: el ritmo de las personas más productivas.' },
+  ultradiano: { emoji: '🌊', name: 'Ultradiano', desc: '90 / 20', work: 90, brk: 20,
+    summary: '90 min de trabajo profundo y 20 de descanso, siguiendo el ritmo natural del cuerpo.' },
+  bloques: { emoji: '📦', name: 'Bloques', desc: '45 / 10 · largo 20 cada 3', work: 45, brk: 10, long: 20, every: 3,
+    summary: 'Bloques de 45 min con 10 de descanso. Ideal para repasar temas largos.' },
+  sprint: { emoji: '⚡️', name: 'Sprint', desc: '15 / 3 · largo 10 cada 4', work: 15, brk: 3, long: 10, every: 4,
+    summary: 'Rondas cortas de 15 min con 3 de descanso para arrancar cuando cuesta concentrarse.' },
+  custom: { emoji: '🎛️', name: 'Personalizado', desc: 'Tú eliges', custom: true, summary: 'Tú eliges los minutos de estudio y de descanso.' },
 };
 
 export function methodConfig(id = state.study.method) {

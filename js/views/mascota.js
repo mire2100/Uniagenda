@@ -1,19 +1,21 @@
-// Habitación de la mascota: animaciones, tienda, ropa y decoración arrastrable.
+// Habitación de la mascota (como en la app de iPhone): colección de compañeros,
+// animaciones, tienda, ropa con color, pelaje y decoración arrastrable.
 import { state, save } from '../store.js';
 import { ui, rerender } from '../router.js';
 import { openSheet, formSheet, toast, PALETTE } from '../ui.js';
 import { esc, uid, clamp } from '../utils.js';
-import { SPECIES, RARITY, STAGES, STAGE_SCALE, petSvg, eggSvg } from '../pet/species.js';
-import { ITEMS, KIND_LABEL, priceLabel } from '../pet/items.js';
-import { canHatch, hatch, applyEffect, petMood, HATCH_MIN, STAGE_HOURS, currentWeekMinutes } from '../pet/logic.js';
+import { SPECIES, RARITY, STAGES, STAGE_SCALE, eggSvg, EGG_COLORS, EGG_PATTERNS } from '../pet/species.js';
+import { ITEMS, KIND_LABEL, SLOT_LABEL, EGG_PRICE_DIAMONDS, priceLabel } from '../pet/items.js';
+import { canHatch, hatch, applyEffect, petMood, HATCH_MIN, STAGE_HOURS, currentWeekMinutes, activePet, receiveEgg, canGetNewEgg, selectPet, drawPet, itemColor } from '../pet/logic.js';
 
 let busy = false;
-const pet = () => state.pet;
+const pet = () => activePet();
+const shop = () => state.petShop;
 const STAT_INFO = [
-  { k: 'happy', label: 'Felicidad', emoji: '😊', color: '#FF9500' },
-  { k: 'energy', label: 'Energía', emoji: '⚡', color: '#34C759' },
-  { k: 'hygiene', label: 'Higiene', emoji: '🫧', color: '#32ADE6' },
-  { k: 'rest', label: 'Descanso', emoji: '💤', color: '#AF52DE' },
+  { k: 'happy', label: 'Felicidad', emoji: '😊', color: '#FF9F43' },
+  { k: 'energy', label: 'Energía', emoji: '⚡', color: '#00C48C' },
+  { k: 'hygiene', label: 'Higiene', emoji: '🫧', color: '#00B8D9' },
+  { k: 'rest', label: 'Descanso', emoji: '💤', color: '#A66CFF' },
 ];
 
 // ---------- Utilidades de animación ----------
@@ -47,6 +49,7 @@ function petClass(cls, ms) {
 
 function floatUp(content, x, y, delay = 0, dur = 1600) {
   setTimeout(() => {
+    if (!room()) return;
     const el = fx(content, x, y, 'float');
     el.animate([{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(calc(-50% + ${Math.random() * 30 - 15}px), calc(-50% - 70px)) scale(1)`, opacity: 0 }], { duration: dur, easing: 'ease-out' }).onfinish = () => el.remove();
   }, delay);
@@ -156,13 +159,13 @@ const ANIMS = {
   },
   async music() {
     const w = petWrap();
-    w.innerHTML = petSvg(pet().species, pet(), { headphones: true });
+    w.innerHTML = drawPet(pet(), { headphones: true });
     w.classList.add('sway');
     const h = petPoint(100, 50);
     ['🎵', '🎶', '🎵', '🎶', '🎵', '🎶'].forEach((n, i) => floatUp(n, h.x + (i % 2 ? 60 : -60), h.y, i * 550, 1800));
     await wait(4200);
     w.classList.remove('sway');
-    w.innerHTML = petSvg(pet().species, pet());
+    w.innerHTML = drawPet(pet());
   },
   async nap() {
     const r = room();
@@ -182,73 +185,124 @@ const ANIMS = {
   },
 };
 
-// ---------- Acciones ----------
-function useItem(id) {
-  const it = ITEMS[id];
-  const p = pet();
-  if (it.kind === 'food') {
-    if (!p.food[id]) return;
-    p.food[id] -= 1;
-    if (!p.food[id]) delete p.food[id];
-    applyEffect(it.effect);
-    save();
-    run('eat', it).then(refreshBars);
-  } else {
-    applyEffect(it.effect);
-    save();
-    run(it.anim, it).then(refreshBars);
-  }
-}
 
-function refreshBars() {
-  const box = document.getElementById('bars');
-  if (box) box.innerHTML = barsHtml();
-}
-
-function canAfford(it) {
-  if (it.diamonds) return state.wallet.diamonds >= it.diamonds;
-  return state.wallet.coins >= (it.coins || 0);
-}
+// ---------- Pagar y usar ----------
+const canAfford = (it) => (it.diamonds ? state.wallet.diamonds >= it.diamonds : state.wallet.coins >= (it.coins || 0));
 function pay(it) {
-  if (it.diamonds) state.wallet.diamonds -= it.diamonds; else state.wallet.coins -= it.coins || 0;
-}
-
-function buy(id) {
-  const it = ITEMS[id];
-  const p = pet();
-  if (it.kind !== 'food' && p.owned.includes(id)) return;
   if (!canAfford(it)) {
     toast(it.diamonds ? `Te faltan ${it.diamonds - state.wallet.diamonds} 💎 · ¡sigue estudiando!` : `Te faltan ${it.coins - state.wallet.coins} 🪙 · ¡sigue estudiando!`);
     return false;
   }
-  pay(it);
-  if (it.kind === 'food') p.food[id] = (p.food[id] || 0) + 1; else p.owned.push(id);
-  save();
-  toast(`Compraste ${it.emoji} ${it.name}`);
+  if (it.diamonds) state.wallet.diamonds -= it.diamonds; else state.wallet.coins -= it.coins || 0;
   return true;
 }
 
-export function openShop(kind = 'food') {
+/** Comida, juguetes y cuidados: se pagan y se usan al momento. */
+function useItem(id) {
+  if (busy) return;
+  const it = ITEMS[id];
+  const p = pet();
+  if (it.oncePerHour && Date.now() - (p.lastNap || 0) < 3600e3) {
+    const left = Math.ceil((3600e3 - (Date.now() - p.lastNap)) / 60000);
+    toast(`${p.name} ya durmió hace poco. Otra siesta en ${left} min 😴`);
+    return;
+  }
+  if (!pay(it)) return;
+  if (it.oncePerHour) p.lastNap = Date.now();
+  applyEffect({ ...it.effect, happy: (it.effect.happy || 0) + 3 });
+  save();
+  refreshWallet();
+  run(it.kind === 'food' ? 'eat' : it.anim, it).then(refreshBars);
+}
+
+function refreshBars() { const box = document.getElementById('bars'); if (box) box.innerHTML = barsHtml(); }
+function refreshWallet() { document.querySelectorAll('.wallet').forEach((w) => (w.innerHTML = `<span>🪙 <b>${state.wallet.coins}</b></span><span>💎 <b>${state.wallet.diamonds}</b></span>`)); }
+
+/** Hoja con artículos que se usan al momento (comida o juguetes). */
+function useSheet(title, kinds) {
+  const list = Object.entries(ITEMS).filter(([, it]) => kinds.includes(it.kind));
+  openSheet({
+    title,
+    html: `<div class="wallet center"><span>🪙 <b>${state.wallet.coins}</b></span><span>💎 <b>${state.wallet.diamonds}</b></span></div>
+      <div class="shop-grid">${list.map(([id, it]) => `<button class="shop-item tap ${canAfford(it) ? '' : 'poor'}" data-use="${id}"><div class="shop-emoji">${it.emoji}</div>
+        <div class="shop-name">${esc(it.name)}</div><div class="price">${priceLabel(it)}</div></button>`).join('')}</div>
+      <p class="muted small center">Ganas monedas estudiando (1 cada 4 min) y con tus notas.</p>`,
+    onMount(sheet, close) {
+      sheet.querySelectorAll('[data-use]').forEach((b) => (b.onclick = () => {
+        if (!canAfford(ITEMS[b.dataset.use])) { pay(ITEMS[b.dataset.use]); return; }
+        close(); setTimeout(() => useItem(b.dataset.use), 280);
+      }));
+    },
+  });
+}
+
+// ---------- Tienda: ropa, pelaje y decoración (se compran una vez) ----------
+function buyOrToggle(id) {
+  const it = ITEMS[id];
+  const p = pet();
+  const owned = shop().owned.includes(id);
+  if (!owned) {
+    if (!pay(it)) return false;
+    shop().owned.push(id);
+    toast(`¡Compraste ${it.emoji} ${it.name}!`);
+    applyEffect({ happy: 5 });
+  }
+  if (it.kind === 'clothes') p.outfit[it.slot] = owned && p.outfit[it.slot] === id ? null : id;
+  else if (it.kind === 'fur') p.fur = owned && p.fur === it.fur ? 'natural' : it.fur;
+  else if (it.kind === 'decor') {
+    const placed = shop().decor.find((d) => d.item === id);
+    if (owned && placed) shop().decor = shop().decor.filter((d) => d !== placed);
+    else if (!placed) shop().decor.push({ id: uid(), item: id, x: it.x ?? 50, y: it.y ?? 60 });
+  }
+  save();
+  return true;
+}
+
+function isOn(id) {
+  const it = ITEMS[id], p = pet();
+  if (it.kind === 'clothes') return p.outfit[it.slot] === id;
+  if (it.kind === 'fur') return (p.fur || 'natural') === it.fur;
+  if (it.kind === 'decor') return shop().decor.some((d) => d.item === id);
+  return false;
+}
+
+export function openShop(kind = 'clothes') {
   let current = kind;
-  const body = () => `
-    <div class="wallet center">🪙 <b>${state.wallet.coins}</b> &nbsp; 💎 <b>${state.wallet.diamonds}</b></div>
-    <div class="segmented scroll">${Object.entries(KIND_LABEL).map(([k, l]) => `<button type="button" class="${k === current ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
-    <div class="shop-grid">${Object.entries(ITEMS).filter(([, it]) => it.kind === current).map(([id, it]) => {
-      const owned = it.kind !== 'food' && pet().owned.includes(id);
-      const count = it.kind === 'food' ? pet().food[id] || 0 : 0;
-      return `<div class="shop-item ${owned ? 'owned' : ''}"><div class="shop-emoji">${it.emoji}</div><div class="shop-name">${esc(it.name)}</div>
-        ${owned ? '<div class="pill-mini">Tuyo ✓</div>' : `<button class="btn ${canAfford(it) ? 'primary' : 'secondary'} small" data-buy="${id}">${priceLabel(it)}</button>`}
-        ${count ? `<div class="muted small">Tienes ${count}</div>` : ''}</div>`;
-    }).join('')}</div>
-    <p class="muted small center">Todo se compra con monedas y diamantes que ganas estudiando y con tus notas. Nunca con dinero real.</p>`;
+  let colorFor = null;
+  const body = () => {
+    const items = Object.entries(ITEMS).filter(([, it]) => it.kind === current);
+    const groups = current === 'clothes' ? Object.keys(SLOT_LABEL).map((slot) => [SLOT_LABEL[slot], items.filter(([, it]) => it.slot === slot)]) : [[null, items]];
+    return `
+    <div class="dress-preview">${drawPet(pet())}</div>
+    <div class="wallet center"><span>🪙 <b>${state.wallet.coins}</b></span><span>💎 <b>${state.wallet.diamonds}</b></span></div>
+    <div class="segmented">${Object.entries(KIND_LABEL).map(([k, l]) => `<button type="button" class="${k === current ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div>
+    ${groups.map(([label, list]) => `${label ? `<div class="form-section">${label}</div>` : ''}<div class="shop-grid">${list.map(([id, it]) => {
+      const owned = shop().owned.includes(id) || (!it.coins && !it.diamonds);
+      const on = isOn(id);
+      return `<div class="shop-item ${on ? 'on' : ''}">
+        <button class="shop-tap" data-buy="${id}"><div class="shop-emoji">${it.emoji}</div><div class="shop-name">${esc(it.name)}</div>
+        <div class="price">${owned ? (on ? (it.kind === 'decor' ? 'Colocado ✓' : 'Puesto ✓') : it.kind === 'decor' ? 'Colocar' : 'Ponérselo') : priceLabel(it)}</div></button>
+        ${it.kind === 'clothes' && owned ? `<button class="color-dot" data-color="${id}" style="--c:${itemColor(id)}" aria-label="Cambiar color"></button>` : ''}
+      </div>`;
+    }).join('')}</div>`).join('')}
+    ${colorFor ? `<div class="card pad"><div class="form-section">Color de ${esc(ITEMS[colorFor].name)}</div><div class="swatches">${PALETTE.map((c) => `<button type="button" class="swatch" style="--c:${c}" data-pick="${c}"></button>`).join('')}
+      <label class="swatch custom"><input type="color" value="${itemColor(colorFor)}" data-pickc></label></div><button class="btn plain small" data-reset>Color original</button></div>` : ''}
+    <p class="muted small center">Lo que compras es para toda tu colección. Nunca se usa dinero real.</p>`;
+  };
   openSheet({
     title: '🛍️ Tienda',
     html: `<div class="shop">${body()}</div>`,
     onMount(sheet) {
       const box = sheet.querySelector('.shop');
+      const redraw = () => { box.innerHTML = body(); bind(); };
       const bind = () => {
-        box.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { current = b.dataset.k; box.innerHTML = body(); bind(); }));
-        box.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { if (buy(b.dataset.buy)) { box.innerHTML = body(); bind(); } }));
+        box.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { current = b.dataset.k; colorFor = null; redraw(); }));
+        box.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { if (buyOrToggle(b.dataset.buy)) redraw(); }));
+        box.querySelectorAll('[data-color]').forEach((b) => (b.onclick = () => { colorFor = b.dataset.color; redraw(); box.querySelector('.swatches')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }));
+        box.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => { shop().colors[colorFor] = b.dataset.pick; save(); redraw(); }));
+        const custom = box.querySelector('[data-pickc]');
+        if (custom) custom.onchange = () => { shop().colors[colorFor] = custom.value; save(); redraw(); };
+        box.querySelector('[data-reset]')?.addEventListener('click', () => { delete shop().colors[colorFor]; save(); redraw(); });
       };
       bind();
     },
@@ -256,69 +310,56 @@ export function openShop(kind = 'food') {
   });
 }
 
-function pickerSheet(title, kind, emptyMsg) {
-  const p = pet();
-  const list = Object.entries(ITEMS).filter(([id, it]) => it.kind === kind && (kind === 'food' ? p.food[id] : p.owned.includes(id)));
+// ---------- Colección y huevos ----------
+function collectionSheet() {
+  const free = shop().freeEggs;
   openSheet({
-    title,
-    html: list.length
-      ? `<div class="shop-grid">${list.map(([id, it]) => `<button class="shop-item tap" data-use="${id}"><div class="shop-emoji">${it.emoji}</div><div class="shop-name">${esc(it.name)}</div>${kind === 'food' ? `<div class="muted small">x${p.food[id]}</div>` : ''}</button>`).join('')}</div>
-         <button class="btn plain block" data-shop>🛍️ Ir a la tienda</button>`
-      : `<p class="sheet-msg">${emptyMsg}</p><button class="btn primary block" data-shop>🛍️ Ir a la tienda</button>`,
+    title: '🐾 Mi colección',
+    html: `<div class="collection">${state.pets.map((p) => {
+      const sp = p.hatched ? SPECIES[p.species] : null;
+      return `<button class="coll-item ${p.id === pet().id ? 'on' : ''}" data-sel="${p.id}"><div class="coll-art">${drawPet(p)}</div>
+        <b>${esc(p.name)}</b><small>${sp ? `${sp.name} · ${STAGES[p.stage]}` : 'Huevo'}</small>
+        ${sp ? `<small style="color:${RARITY[sp.rarity].color}">${RARITY[sp.rarity].stars}</small>` : ''}</button>`;
+    }).join('')}</div>
+      <div class="card pad center"><b>¿Otro huevo?</b><p class="muted small">${free ? `Tienes ${free} huevo${free > 1 ? 's' : ''} gratis por evolucionar a un compañero 🎉` : `Cuesta ${EGG_PRICE_DIAMONDS} 💎 · o gana uno gratis cuando un compañero llegue a Evolucionado.`}</p>
+      <button class="btn ${canGetNewEgg() ? 'primary' : 'secondary'}" data-egg>🥚 ${free ? 'Recibir huevo gratis' : `Comprar huevo (${EGG_PRICE_DIAMONDS} 💎)`}</button></div>
+      <div class="form-section">Especies descubiertas</div>
+      <div class="species-grid">${Object.entries(SPECIES).map(([id, s]) => {
+        const got = state.pets.some((p) => p.species === id);
+        return `<span class="${got ? '' : 'locked'}" title="${s.name}" style="--c:${RARITY[s.rarity].color}">${got ? s.emoji : '❔'}<small>${RARITY[s.rarity].label}</small></span>`;
+      }).join('')}</div>
+      <p class="muted small center">Probabilidades: ${Object.values(RARITY).map((r) => `${r.label} ${r.chance} %`).join(' · ')}</p>`,
     onMount(sheet, close) {
-      sheet.querySelectorAll('[data-use]').forEach((b) => (b.onclick = () => { close(); setTimeout(() => useItem(b.dataset.use), 280); }));
-      sheet.querySelector('[data-shop]').onclick = () => { close(); openShop(kind); };
+      sheet.querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => { selectPet(b.dataset.sel); close(); rerender(); }));
+      sheet.querySelector('[data-egg]').onclick = () => {
+        if (!canGetNewEgg()) { toast(`Te faltan ${EGG_PRICE_DIAMONDS - state.wallet.diamonds} 💎`); return; }
+        close(); eggSheet(true);
+      };
     },
   });
 }
 
-function careAction(id) {
-  if (!pet().owned.includes(id)) {
-    toast(`Primero compra ${ITEMS[id].emoji} ${ITEMS[id].name} en la tienda`);
-    openShop('care');
-    return;
-  }
-  useItem(id);
-}
-
-function dressSheet() {
-  const p = pet();
-  const clothes = Object.entries(ITEMS).filter(([id, it]) => it.kind === 'clothes' && p.owned.includes(id));
-  const draft = { outfit: { ...p.outfit }, colors: { ...p.colors } };
-  const preview = () => petSvg(p.species, { ...p, ...draft });
-  const slotName = { head: 'Cabeza', neck: 'Cuello', face: 'Cara' };
-  const rows = () => ['head', 'neck', 'face'].map((slot) => {
-    const options = clothes.filter(([, it]) => it.slot === slot);
-    return `<div class="dress-slot"><div class="form-section">${slotName[slot]}</div>
-      <div class="chips"><button type="button" class="chip ${!draft.outfit[slot] ? 'on' : ''}" data-wear="${slot}|">Nada</button>
-      ${options.map(([id, it]) => `<button type="button" class="chip ${draft.outfit[slot] === id ? 'on' : ''}" data-wear="${slot}|${id}">${it.emoji} ${esc(it.name)}</button>`).join('')}</div>
-      ${draft.outfit[slot] ? `<div class="swatches" data-slot="${slot}">${PALETTE.map((c) => `<button type="button" class="swatch ${String(draft.colors[slot]).toLowerCase() === c.toLowerCase() ? 'on' : ''}" style="--c:${c}" data-c="${c}"></button>`).join('')}<label class="swatch custom"><input type="color" value="${draft.colors[slot] || '#FF3B30'}"></label></div>` : ''}</div>`;
-  }).join('');
+/** Elegir diseño, color y nombre del huevo. */
+function eggSheet(extra = false) {
+  let pattern = 0, color = EGG_COLORS[0];
+  const preview = () => eggSvg(0, color, pattern);
   openSheet({
-    title: '👕 Vestir',
-    html: clothes.length
-      ? `<div class="dress-preview">${preview()}</div><div class="dress-rows">${rows()}</div><button class="btn primary block" data-save>Guardar</button><button class="btn plain block" data-shop>🛍️ Comprar más ropa</button>`
-      : `<p class="sheet-msg">Aún no tienes ropa. ¡Compra un gorro, bufanda o lentes en la tienda!</p><button class="btn primary block" data-shop>🛍️ Ir a la tienda</button>`,
+    title: extra ? 'Nuevo huevo 🥚' : 'Tu huevo mágico 🥚',
+    html: `<div class="dress-preview egg-prev">${preview()}</div>
+      <div class="form-section">Diseño</div><div class="chips">${EGG_PATTERNS.map((n, i) => `<button class="chip ${i === 0 ? 'on' : ''}" data-pat="${i}">${n}</button>`).join('')}</div>
+      <div class="form-section">Color</div><div class="swatches">${EGG_COLORS.map((c, i) => `<button class="swatch ${i === 0 ? 'on' : ''}" style="--c:${c}" data-ec="${c}"></button>`).join('')}</div>
+      <label class="field"><span>Nombre de tu compañero</span><input type="text" data-name placeholder="Ej. Lumi" maxlength="20"></label>
+      <button class="btn primary block" data-go>${extra ? (shop().freeEggs ? 'Recibir huevo gratis' : `Recibir huevo (${EGG_PRICE_DIAMONDS} 💎)`) : '¡Recibir mi huevo!'}</button>
+      <p class="muted small center">La especie es una sorpresa: se descubre cuando nace. ¡Hay 14 y algunas son muy raras!</p>`,
     onMount(sheet, close) {
-      sheet.querySelector('[data-shop]').onclick = () => { close(); openShop('clothes'); };
-      if (!clothes.length) return;
-      const box = sheet.querySelector('.dress-rows');
-      const prev = sheet.querySelector('.dress-preview');
-      const bind = () => {
-        box.querySelectorAll('[data-wear]').forEach((b) => (b.onclick = () => {
-          const [slot, id] = b.dataset.wear.split('|');
-          draft.outfit[slot] = id || null;
-          if (id && !draft.colors[slot]) draft.colors[slot] = '#FF3B30';
-          box.innerHTML = rows(); prev.innerHTML = preview(); bind();
-        }));
-        box.querySelectorAll('[data-slot]').forEach((sw) => {
-          const slot = sw.dataset.slot;
-          sw.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { draft.colors[slot] = b.dataset.c; box.innerHTML = rows(); prev.innerHTML = preview(); bind(); }));
-          sw.querySelector('input').oninput = (e) => { draft.colors[slot] = e.target.value; prev.innerHTML = preview(); };
-        });
+      const prev = sheet.querySelector('.egg-prev');
+      sheet.querySelectorAll('[data-pat]').forEach((b) => (b.onclick = () => { pattern = +b.dataset.pat; sheet.querySelectorAll('[data-pat]').forEach((x) => x.classList.toggle('on', x === b)); prev.innerHTML = preview(); }));
+      sheet.querySelectorAll('[data-ec]').forEach((b) => (b.onclick = () => { color = b.dataset.ec; sheet.querySelectorAll('[data-ec]').forEach((x) => x.classList.toggle('on', x === b)); prev.innerHTML = preview(); }));
+      sheet.querySelector('[data-go]').onclick = () => {
+        const p = receiveEgg({ name: sheet.querySelector('[data-name]').value, pattern, color });
+        if (!p) { toast('No te alcanzan los diamantes'); return; }
+        close(); rerender(); toast(`¡${esc(p.name)} llegó a tu habitación! 🥚 Estudia 2 h para que nazca`, 4000);
       };
-      bind();
-      sheet.querySelector('[data-save]').onclick = () => { p.outfit = draft.outfit; p.colors = draft.colors; save(); close(); rerender(); toast('¡Qué bien se ve! ✨'); };
     },
   });
 }
@@ -327,10 +368,10 @@ function nameSheet(first = false) {
   const p = pet();
   const sp = SPECIES[p.species];
   formSheet({
-    title: first ? `¡Nació un ${sp.name.toLowerCase()}! ${sp.emoji}` : 'Nombre de tu mascota',
+    title: first ? `¡Nació un ${sp.name.toLowerCase()}! ${sp.emoji}` : 'Nombre de tu compañero',
     fields: [
-      ...(first ? [{ type: 'html', html: `<div class="dress-preview">${petSvg(p.species, p)}</div><p class="sheet-msg center">Rareza: <b style="color:${RARITY[sp.rarity].color}">${RARITY[sp.rarity].label}</b></p>` }] : []),
-      { name: 'name', label: 'Ponle un nombre', value: p.name, required: true, placeholder: 'Ej. Galeno' },
+      ...(first ? [{ type: 'html', html: `<div class="dress-preview">${drawPet(p)}</div><p class="sheet-msg center"><b style="color:${RARITY[sp.rarity].color}">${RARITY[sp.rarity].stars} ${RARITY[sp.rarity].label}</b><br>${esc(sp.personality)}</p>` }] : []),
+      { name: 'name', label: first ? '¿Le dejas su nombre o le pones otro?' : 'Nombre', value: p.name, required: true },
     ],
     onSubmit(v) { p.name = v.name; save(); rerender(); },
   });
@@ -338,15 +379,16 @@ function nameSheet(first = false) {
 
 // ---------- Decoración arrastrable ----------
 function bindDecor(roomEl) {
+  if (!ui.decorMode) return;
   roomEl.querySelectorAll('.decor').forEach((el) => {
-    if (!ui.decorMode) return;
     el.onpointerdown = (e) => {
+      if (e.target.closest('[data-undecor]')) return;
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
       const r = roomEl.getBoundingClientRect();
       const move = (ev) => {
         const x = clamp(((ev.clientX - r.left) / r.width) * 100, 4, 96);
-        const y = clamp(((ev.clientY - r.top) / r.height) * 100, 6, 94);
+        const y = clamp(((ev.clientY - r.top) / r.height) * 100, 5, 95);
         el.style.left = x + '%'; el.style.top = y + '%';
         el.dataset.x = x; el.dataset.y = y;
       };
@@ -354,7 +396,7 @@ function bindDecor(roomEl) {
         el.removeEventListener('pointermove', move);
         el.removeEventListener('pointerup', up);
         el.removeEventListener('pointercancel', up);
-        const d = pet().decor.find((x) => x.id === el.dataset.decor);
+        const d = shop().decor.find((x) => x.id === el.dataset.decor);
         if (d && el.dataset.x) { d.x = +el.dataset.x; d.y = +el.dataset.y; save(); }
       };
       el.addEventListener('pointermove', move);
@@ -362,9 +404,9 @@ function bindDecor(roomEl) {
       el.addEventListener('pointercancel', up);
     };
   });
-  roomEl.querySelectorAll('[data-undecor]').forEach((b) => (b.onpointerdown = (e) => {
+  roomEl.querySelectorAll('[data-undecor]').forEach((b) => (b.onclick = (e) => {
     e.stopPropagation();
-    pet().decor = pet().decor.filter((d) => d.id !== b.dataset.undecor);
+    shop().decor = shop().decor.filter((d) => d.id !== b.dataset.undecor);
     save(); rerender();
   }));
 }
@@ -375,20 +417,40 @@ const barsHtml = () => STAT_INFO.map((s) => {
   return `<div class="pbar"><span>${s.emoji} ${s.label}</span><div class="bar"><i style="width:${v}%;background:${s.color}"></i></div><b>${v}%</b></div>`;
 }).join('');
 
+const roomHtml = (inner, cls = '') => `<div class="room ${cls}" id="room">
+  ${shop().decor.map((d) => ITEMS[d.item] ? `<div class="decor" data-decor="${d.id}" style="left:${d.x}%;top:${d.y}%">${ITEMS[d.item].emoji}${ui.decorMode ? `<button class="undecor" data-undecor="${d.id}" aria-label="Guardar">✕</button>` : ''}</div>` : '').join('')}
+  ${inner}</div>`;
+
+function welcomeView(root) {
+  root.innerHTML = `${roomHtml(`<div class="pet-stage"><div class="pet-wrap wobble">${eggSvg(0, EGG_COLORS[1], 2)}</div></div>`, 'soft')}
+    <section class="card pad center welcome">
+      <h2>¡Bienvenido a tu compañero de estudio! 🎓</h2>
+      <p class="muted">Conoce a tu mascota virtual, un amigo que crecerá contigo mientras estudias. ✨</p>
+      <ul class="how">
+        <li>🥚 Recibe un huevo mágico y elige su diseño.</li>
+        <li>⏱️ Estudia 2 horas y tócalo 3 veces para que nazca.</li>
+        <li>🌱 Con 5 h a la semana será Joven, y con 10 h, Evolucionado.</li>
+        <li>🪙 Gana monedas estudiando y con tus notas para cuidarlo y vestirlo.</li>
+      </ul>
+      <button class="btn primary big" data-start>Recibir mi huevo 🥚</button>
+    </section>`;
+  root.querySelector('[data-start]').onclick = () => eggSheet(false);
+}
+
 function eggView(root) {
   const p = pet();
   const ready = canHatch();
   root.innerHTML = `
-    <div class="room egg-room" id="room"><div class="window"></div><div class="floor"></div>
-      <div class="pet-stage"><div class="pet-wrap ${ready ? 'wobble' : ''}" id="pet">${eggSvg(p.taps)}</div></div></div>
+    ${topBar()}
+    ${roomHtml(`<div class="pet-stage"><div class="pet-wrap ${ready ? 'wobble' : ''}" id="pet">${drawPet(p)}</div></div>`)}
     <section class="card pad center">
-      ${ready ? `<h3>¡Tu huevo está listo! 🥚✨</h3><p>Tócalo ${3 - p.taps} ${3 - p.taps === 1 ? 'vez' : 'veces'} más para que nazca.</p>`
-        : `<h3>Tu huevo misterioso 🥚</h3><p>Nacerá cuando completes <b>2 horas de estudio</b>.</p>
+      ${ready ? `<h3>¡${esc(p.name)} está por nacer! 🥚✨</h3><p data-taps>Tócalo ${3 - p.taps} ${3 - p.taps === 1 ? 'vez' : 'veces'} más para que nazca.</p>`
+        : `<h3>${esc(p.name)} · huevo mágico 🥚</h3><p>Nacerá cuando completes <b>2 horas de estudio</b>.</p>
           <div class="bar big"><i style="width:${Math.min(100, (p.eggMin / HATCH_MIN) * 100)}%"></i></div>
-          <p class="muted small">${Math.round(p.eggMin)} / ${HATCH_MIN} min · Puede salir cualquiera de 14 especies, ¡algunas muy raras!</p>
+          <p class="muted small">${Math.round(p.eggMin)} / ${HATCH_MIN} min · Puede salir cualquiera de las 14 especies</p>
           <button class="btn primary" data-study>⏱️ Ir a estudiar</button>`}
-    </section>
-    <section class="card pad"><b>Especies</b><div class="species-grid">${Object.values(SPECIES).map((s) => `<span title="${s.name}" style="--c:${RARITY[s.rarity].color}">${s.emoji}<small>${RARITY[s.rarity].label}</small></span>`).join('')}</div></section>`;
+    </section>`;
+  bindTop(root);
   root.querySelector('[data-study]')?.addEventListener('click', () => { ui.estSeg = 'timer'; rerender(); });
   root.querySelector('#pet').onclick = () => {
     const w = petWrap();
@@ -403,70 +465,75 @@ function eggView(root) {
       w.classList.add('hatching');
       setTimeout(() => { hatch(); save(); rerender(); nameSheet(true); }, 700);
     } else {
-      w.innerHTML = eggSvg(p.taps);
+      w.innerHTML = drawPet(p);
       w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
-      root.querySelector('.card h3 + p').textContent = `Tócalo ${3 - p.taps} ${3 - p.taps === 1 ? 'vez' : 'veces'} más para que nazca.`;
+      root.querySelector('[data-taps]').textContent = `Tócalo ${3 - p.taps} ${3 - p.taps === 1 ? 'vez' : 'veces'} más para que nazca.`;
     }
   };
 }
 
+const topBar = () => `<div class="pet-top">
+  <div class="coll-strip">${state.pets.map((p) => `<button class="coll-chip ${p.id === pet().id ? 'on' : ''}" data-chip="${p.id}" aria-label="${esc(p.name)}">${p.hatched ? SPECIES[p.species].emoji : '🥚'}</button>`).join('')}
+  <button class="coll-chip add" data-coll aria-label="Mi colección">＋</button></div></div>`;
+
+function bindTop(root) {
+  root.querySelectorAll('[data-chip]').forEach((b) => (b.onclick = () => { if (b.dataset.chip !== pet().id) { selectPet(b.dataset.chip); rerender(); } }));
+  root.querySelector('[data-coll]').onclick = collectionSheet;
+}
+
 export function render(root) {
   const p = pet();
+  if (!p) return welcomeView(root);
   if (!p.hatched) return eggView(root);
   const sp = SPECIES[p.species];
   const week = currentWeekMinutes() / 60;
-  const unplaced = p.owned.filter((id) => ITEMS[id]?.kind === 'decor' && !p.decor.some((d) => d.item === id));
+  const unplaced = shop().owned.filter((id) => ITEMS[id]?.kind === 'decor' && !shop().decor.some((d) => d.item === id));
+  const nap = Date.now() - (p.lastNap || 0) < 3600e3;
   root.innerHTML = `
-    <div class="room ${ui.decorMode ? 'decorating' : ''}" id="room"><div class="window"></div><div class="floor"></div>
-      ${p.decor.map((d) => `<div class="decor" data-decor="${d.id}" style="left:${d.x}%;top:${d.y}%">${ITEMS[d.item]?.emoji || '❓'}${ui.decorMode ? `<button class="undecor" data-undecor="${d.id}" aria-label="Quitar">✕</button>` : ''}</div>`).join('')}
-      <div class="pet-stage" style="--scale:${STAGE_SCALE[p.stage]}"><div class="pet-wrap idle" id="pet">${petSvg(p.species, p)}</div></div>
-    </div>
-    ${ui.decorMode ? `<section class="card pad decor-tray"><b>Modo decorar</b> · arrastra los objetos para moverlos
-      ${unplaced.length ? `<div class="chips">${unplaced.map((id) => `<button class="chip" data-place="${id}">${ITEMS[id].emoji} ${esc(ITEMS[id].name)}</button>`).join('')}</div>` : '<p class="muted small">Compra decoración en la tienda para tener más objetos.</p>'}
+    ${topBar()}
+    ${roomHtml(`<div class="pet-stage" style="--scale:${STAGE_SCALE[p.stage]}"><div class="pet-wrap idle" id="pet">${drawPet(p)}</div></div>`, ui.decorMode ? 'decorating' : '')}
+    ${ui.decorMode ? `<section class="card pad decor-tray"><b>Modo decorar</b> · arrastra los objetos para moverlos; ✕ para guardarlos
+      ${unplaced.length ? `<div class="chips">${unplaced.map((id) => `<button class="chip" data-place="${id}">${ITEMS[id].emoji} ${esc(ITEMS[id].name)}</button>`).join('')}</div>` : '<p class="muted small">Compra más decoración en la tienda.</p>'}
       <div class="btn-row"><button class="btn secondary" data-shopdecor>🛍️ Tienda</button><button class="btn primary" data-donedecor>Listo</button></div></section>` : ''}
     <section class="card pet-card">
-      <div class="pet-title"><button class="link-plain" data-rename><b>${esc(p.name || 'Sin nombre')}</b> ✏️</button>
-        <span class="pill-mini" style="--c:${RARITY[sp.rarity].color}">${sp.emoji} ${sp.name} · ${RARITY[sp.rarity].label}</span></div>
-      <div class="muted small">${STAGES[p.stage]} · ${petMood()} · Esta semana: ${week.toFixed(1).replace('.', ',')} h
-        ${p.stage < 3 ? ` (próxima etapa: ${STAGE_HOURS[p.stage < 2 ? 2 : 3]} h)` : ''}</div>
+      <div class="pet-title"><button class="link-plain" data-rename><b>${esc(p.name)}</b> ✏️</button>
+        <span class="pill-mini" style="--c:${RARITY[sp.rarity].color}">${sp.emoji} ${sp.name} · <b style="color:${RARITY[sp.rarity].color}">${RARITY[sp.rarity].stars}</b></span></div>
+      <div class="muted small">${STAGES[p.stage]} · ${petMood()} · Esta semana: ${week.toFixed(1).replace('.', ',')} h${p.stage < 3 ? ` (próxima etapa: ${STAGE_HOURS[p.stage < 2 ? 2 : 3]} h)` : ''}</div>
+      <div class="muted small personality">${esc(sp.personality)}</div>
       <div id="bars">${barsHtml()}</div>
     </section>
     <div class="actions">
       ${[
-        ['food', '🍎', 'Comer'], ['toy', '🧶', 'Jugar'], ['bath', '🧽', 'Bañar'], ['brush', '🪥', 'Cepillar'],
-        ['music', '🎧', 'Música'], ['nap', '🛏️', 'Siesta'], ['dress', '👕', 'Vestir'], ['decor', '🖼️', 'Decorar'], ['shop', '🛍️', 'Tienda'],
-      ].map(([a, e, l]) => `<button class="action" data-a="${a}"><span>${e}</span>${l}</button>`).join('')}
+        ['food', '🍎', 'Comer', ''], ['toy', '🧶', 'Jugar', ''], ['bano', '🧽', 'Bañar', '5 🪙'], ['cepillado', '🪥', 'Cepillar', '2 🪙'],
+        ['musica', '🎧', 'Música', '3 🪙'], ['siesta', '🛏️', 'Siesta', nap ? 'Descansando' : 'Gratis'], ['shop', '👕', 'Vestir', ''], ['decor', '🖼️', 'Decorar', ''], ['coll', '🐾', 'Colección', ''],
+      ].map(([a, e, l, sub]) => `<button class="action" data-a="${a}"><span>${e}</span>${l}${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}
     </div>
-    <p class="muted small center">Las barras bajan muy despacio y nunca de 30 %: tu mascota nunca se enferma.<br>Estudia ${STAGE_HOURS[2]} h a la semana para que sea Joven y ${STAGE_HOURS[3]} h para que Evolucione.</p>`;
+    <p class="muted small center">Las barras bajan muy despacio y nunca de 30 %: tu compañero nunca se enferma.<br>Estudia ${STAGE_HOURS[2]} h a la semana para que sea Joven y ${STAGE_HOURS[3]} h para que Evolucione.</p>`;
 
-  const roomEl = root.querySelector('#room');
-  bindDecor(roomEl);
+  bindTop(root);
+  bindDecor(root.querySelector('#room'));
   root.querySelector('#pet').onclick = () => {
     if (busy || ui.decorMode) return;
     const w = petWrap(); w.classList.remove('jump'); void w.offsetWidth; w.classList.add('jump');
     const h = petPoint(100, 40); floatUp('💗', h.x, h.y);
-    if (!p._lastPat || Date.now() - p._lastPat > 60000) { p._lastPat = Date.now(); applyEffect({ happy: 1 }); save(); }
+    if (!p.lastPat || Date.now() - p.lastPat > 60000) { p.lastPat = Date.now(); applyEffect({ happy: 2 }); save(); refreshBars(); }
   };
   root.querySelector('[data-rename]').onclick = () => nameSheet(false);
   root.querySelectorAll('[data-place]').forEach((b) => (b.onclick = () => {
-    p.decor.push({ id: uid(), item: b.dataset.place, x: 15 + Math.random() * 70, y: 20 + Math.random() * 30 });
+    const it = ITEMS[b.dataset.place];
+    shop().decor.push({ id: uid(), item: b.dataset.place, x: it.x ?? 50, y: it.y ?? 60 });
     save(); rerender();
   }));
   root.querySelector('[data-donedecor]')?.addEventListener('click', () => { ui.decorMode = false; rerender(); });
   root.querySelector('[data-shopdecor]')?.addEventListener('click', () => openShop('decor'));
   root.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     if (busy) return;
-    switch (b.dataset.a) {
-      case 'food': return pickerSheet('🍎 ¿Qué le das de comer?', 'food', 'No tienes comida. ¡Cómprale algo rico en la tienda!');
-      case 'toy': return pickerSheet('🧸 ¿Con qué juegan?', 'toy', 'No tienes juguetes todavía. ¡Mira la tienda!');
-      case 'bath': return careAction('esponja');
-      case 'brush': return careAction('cepillo');
-      case 'music': return careAction('audifonos');
-      case 'nap': return careAction('camita');
-      case 'dress': return dressSheet();
-      case 'decor': ui.decorMode = true; rerender(); window.scrollTo(0, 0); return;
-      case 'shop': return openShop('food');
-    }
+    const a = b.dataset.a;
+    if (a === 'food') return useSheet('🍎 ¿Qué le das de comer?', ['food']);
+    if (a === 'toy') return useSheet('🧸 ¿Con qué juegan?', ['toy']);
+    if (a === 'shop') return openShop('clothes');
+    if (a === 'coll') return collectionSheet();
+    if (a === 'decor') { ui.decorMode = true; rerender(); window.scrollTo(0, 0); return; }
+    useItem(a);
   }));
 }
-

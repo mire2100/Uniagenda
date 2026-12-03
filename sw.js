@@ -1,7 +1,7 @@
 // Service worker: guarda los archivos de la app para que funcione sin internet.
 // IMPORTANTE para colaboradores: cuando cambies archivos, sube el número de VERSION
 // para que los teléfonos descarguen la versión nueva.
-const VERSION = 'uniagenda-v0.1.0';
+const VERSION = 'uniagenda-v0.2.0';
 const FILES = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const FILES = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './img/room.jpg',
   './js/app.js',
   './js/router.js',
   './js/store.js',
@@ -20,6 +21,7 @@ const FILES = [
   './js/rewards.js',
   './js/queries.js',
   './js/notify.js',
+  './js/celebrate.js',
   './js/timer.js',
   './js/pet/species.js',
   './js/pet/items.js',

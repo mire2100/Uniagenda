@@ -1,5 +1,5 @@
 // Consultas comunes sobre los datos (clases del día, pendientes, exámenes…).
-import { state, getSubject } from './store.js';
+import { state, getSubject, getType } from './store.js';
 import { wdIndex, toMin, todayKey, parseD, daysBetween } from './utils.js';
 import { partName } from './grades.js';
 
@@ -57,3 +57,18 @@ export function partOptions(includeEmpty = false) {
       opts.push({ value: `${s.id}|${p.id}`, label: s.parts.length > 1 ? `${subjectLabel(s)} · ${partName(p)}` : subjectLabel(s) });
   return opts;
 }
+
+/** Cómo se ve un pendiente: con materia usa el emoji y color de la materia (igual que en la app de iPhone). */
+export function taskLook(t) {
+  const ty = getType(t.typeId);
+  const sub = t.subjectId && !ty.personal ? getSubject(t.subjectId) : null;
+  return { ty, sub, emoji: sub?.emoji || ty.emoji, color: sub?.color || ty.color };
+}
+
+export const REPEAT_OPTIONS = [
+  { value: '', label: 'No se repite' },
+  { value: 'daily', label: 'Todos los días' },
+  { value: 'weekdays', label: 'Lunes a viernes' },
+  { value: 'weekly', label: 'Cada semana' },
+  { value: 'monthly', label: 'Cada mes' },
+];

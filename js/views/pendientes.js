@@ -1,16 +1,16 @@
 // Pendientes: vista Día (línea de tiempo), Semana y Mes.
-import { state, save, getType, getSubject } from '../store.js';
+import { state, save, getType, getSubject, TYPE_SUGGESTIONS } from '../store.js';
 import { ui, rerender } from '../router.js';
-import { formSheet, openSheet, toast, segmented, emptyState } from '../ui.js';
-import { esc, uid, dkey, parseD, addDays, mondayOf, DAYS_LETTER, DAYS_SHORT, MONTHS, fmtDateLong, cap, toMin, fromMin, fmtDur, todayKey, alpha } from '../utils.js';
-import { tasksOn, classesOn, subjectLabel } from '../queries.js';
+import { formSheet, openSheet, toast, segmented, emptyState, TYPE_EMOJIS } from '../ui.js';
+import { firstGrapheme, esc, uid, dkey, parseD, addDays, mondayOf, DAYS_LETTER, DAYS_SHORT, MONTHS, fmtDateLong, cap, toMin, fromMin, fmtDur, todayKey, alpha } from '../utils.js';
+import { tasksOn, classesOn, subjectLabel, taskLook, REPEAT_OPTIONS } from '../queries.js';
 import { partName } from '../grades.js';
 import { REMINDER_OPTIONS } from '../notify.js';
 
 // ---------- Formularios ----------
 export function openTaskForm(task, date) {
   const isNew = !task;
-  const t = task || { title: '', typeId: state.types[0]?.id, date: date || ui.pDate || todayKey(), time: '', duration: 30, reminder: '', subjectId: '', notes: '' };
+  const t = task || { title: '', typeId: state.types[0]?.id, date: date || ui.pDate || todayKey(), time: '', duration: 30, reminder: '60', subjectId: '', place: '', repeat: '', notes: '' };
   formSheet({
     title: isNew ? 'Nuevo pendiente' : 'Editar pendiente',
     fields: [
@@ -20,6 +20,8 @@ export function openTaskForm(task, date) {
       { name: 'time', label: 'Hora (opcional)', type: 'time', value: t.time },
       { name: 'duration', label: 'Duración (minutos)', type: 'number', value: t.duration, min: 0, step: 5 },
       { name: 'reminder', label: 'Recordatorio', type: 'select', value: t.reminder ?? '', options: REMINDER_OPTIONS },
+      { name: 'repeat', label: 'Repetir', type: 'select', value: t.repeat || '', options: REPEAT_OPTIONS },
+      { name: 'place', label: 'Lugar (opcional)', value: t.place || '', placeholder: 'Ej. Hospital, laboratorio, aula 3' },
       { name: 'subjectId', label: 'Materia (opcional)', type: 'select', value: t.subjectId || '', options: [{ value: '', label: '— Ninguna —' }, ...state.subjects.map((s) => ({ value: s.id, label: subjectLabel(s) }))] },
       { name: 'notes', label: 'Notas', type: 'textarea', value: t.notes },
     ],
@@ -38,12 +40,19 @@ export function openTaskForm(task, date) {
 export function openTypesEditor() {
   const render = () => `<div class="list">${state.types.map((t) => `
       <button class="list-row" data-edit="${t.id}"><span class="dot-emoji" style="--c:${t.color}">${t.emoji}</span><span class="grow">${esc(t.name)}</span><span class="chev">›</span></button>`).join('')}
-    </div><button class="btn primary block" data-add>+ Nuevo tipo</button>`;
+    </div><button class="btn primary block" data-add>+ Nuevo tipo</button>
+    <div class="form-section">Sugerencias para medicina</div>
+    <div class="chips">${TYPE_SUGGESTIONS.filter((x) => !state.types.some((t) => t.name === x.name)).map((x, i) => `<button class="chip" data-sug="${TYPE_SUGGESTIONS.indexOf(x)}">${x.emoji} ${esc(x.name)}</button>`).join('')}</div>`;
   openSheet({
     title: 'Tipos de pendiente',
     html: render(),
     onMount(sheet, close) {
       sheet.querySelector('[data-add]').onclick = () => { close(); typeForm(null); };
+      sheet.querySelectorAll('[data-sug]').forEach((b) => (b.onclick = () => {
+        const x = TYPE_SUGGESTIONS[+b.dataset.sug];
+        state.types.push({ id: uid(), name: x.name, emoji: x.emoji, color: '#5B8DEF', presents: !!x.presents });
+        save(); rerender(); close(); openTypesEditor(); toast(`Agregaste ${x.emoji} ${x.name}`);
+      }));
       sheet.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => { close(); typeForm(state.types.find((t) => t.id === b.dataset.edit)); }));
     },
   });
@@ -56,11 +65,13 @@ function typeForm(type) {
     title: isNew ? 'Nuevo tipo' : 'Editar tipo',
     fields: [
       { name: 'name', label: 'Nombre', value: t.name, required: true, placeholder: 'Ej. Seminario' },
-      { name: 'emoji', label: 'Emoji', value: t.emoji, placeholder: 'Toca y elige un emoji' },
+      { name: 'emoji', label: 'Emoji', type: 'emoji', value: t.emoji, options: TYPE_EMOJIS },
       { name: 'color', label: 'Color', type: 'color', value: t.color },
+      { name: 'personal', label: 'Personal (no es de una materia)', type: 'toggle', value: !!t.personal },
+      { name: 'presents', label: 'Se presenta o se asiste (no “vence”)', type: 'toggle', value: !!t.presents },
     ],
     onSubmit(v) {
-      v.emoji = [...(v.emoji || '📌')].slice(0, 2).join('') || '📌';
+      v.emoji = firstGrapheme(v.emoji, '📌');
       if (isNew) state.types.push({ id: uid(), ...v }); else Object.assign(type, v);
       save(); rerender(); openTypesEditor();
     },
@@ -77,19 +88,31 @@ export function toggleTask(id) {
   const t = state.tasks.find((x) => x.id === id);
   if (!t) return;
   t.done = !t.done;
+  if (t.done && t.repeat && !t.spawnedNext) {
+    const next = nextDate(t.date, t.repeat);
+    if (next) { state.tasks.push({ ...t, id: uid(), date: next, done: false, spawnedNext: false }); t.spawnedNext = true; }
+  }
   save(); rerender();
   if (t.done) toast('¡Bien hecho! ✨', 1500);
 }
 
+function nextDate(k, rule) {
+  const d = parseD(k);
+  if (rule === 'daily') return dkey(addDays(d, 1));
+  if (rule === 'weekly') return dkey(addDays(d, 7));
+  if (rule === 'monthly') return dkey(new Date(d.getFullYear(), d.getMonth() + 1, d.getDate()));
+  if (rule === 'weekdays') { let x = addDays(d, 1); while (x.getDay() === 0 || x.getDay() === 6) x = addDays(x, 1); return dkey(x); }
+  return null;
+}
+
 // ---------- Filas reutilizables ----------
 export function taskRow(t, { showDate = false } = {}) {
-  const ty = getType(t.typeId);
-  const sub = t.subjectId ? getSubject(t.subjectId) : null;
-  const meta = [t.time ? (t.duration ? `${t.time} – ${fromMin(toMin(t.time) + t.duration)}` : t.time) : null, showDate ? cap(fmtDateLong(parseD(t.date))) : null, sub ? subjectLabel(sub) : null].filter(Boolean).join(' · ');
+  const { ty, sub, emoji, color } = taskLook(t);
+  const meta = [t.time ? (t.duration ? `${t.time} – ${fromMin(toMin(t.time) + t.duration)}` : t.time) : null, showDate ? cap(fmtDateLong(parseD(t.date))) : null, sub ? sub.name : null, t.place ? '📍 ' + t.place : null, t.repeat ? '🔁' : null].filter(Boolean).join(' · ');
   return `<div class="task-row ${t.done ? 'done' : ''}">
-    <span class="dot-emoji" style="--c:${ty.color}">${ty.emoji}</span>
+    <span class="dot-emoji" style="--c:${color}">${emoji}</span>
     <button class="grow task-main" data-task="${t.id}"><div class="task-title">${esc(t.title)}</div><div class="task-meta">${esc(ty.name)}${meta ? ' · ' + esc(meta) : ''}</div></button>
-    <button class="check ${t.done ? 'on' : ''}" data-toggle="${t.id}" aria-label="Marcar como hecho" style="--c:${ty.color}"></button>
+    <button class="check ${t.done ? 'on' : ''}" data-toggle="${t.id}" aria-label="Marcar como hecho" style="--c:${color}"></button>
   </div>`;
 }
 
@@ -135,14 +158,14 @@ function dayView() {
             <div class="tl-body"><div class="tl-meta">${it.time} – ${it.end} · Clase${it.room ? ' · ' + esc(it.room) : ''}</div><div class="tl-title">${esc(it.title)}</div></div>
           </div>`;
         }
-        const t = it.t, ty = getType(t.typeId);
+        const t = it.t, { ty, sub, emoji, color } = taskLook(t);
         const end = t.time && t.duration ? fromMin(toMin(t.time) + t.duration) : null;
         return `<div class="tl-item ${t.done ? 'done' : ''}">
           <div class="tl-time">${t.time || '<small>Todo el día</small>'}</div>
-          <div class="tl-pill" style="--c:${ty.color};--h:${Math.min(120, Math.max(46, (t.duration || 0) * 0.6))}px">${ty.emoji}</div>
-          <button class="tl-body" data-task="${t.id}"><div class="tl-meta">${t.time ? `${t.time}${end ? ' – ' + end : ''}` : 'Sin hora'}${t.duration ? ' (' + fmtDur(t.duration) + ')' : ''} · ${esc(ty.name)}</div>
+          <div class="tl-pill" style="--c:${color};--h:${Math.min(120, Math.max(46, (t.duration || 0) * 0.6))}px">${emoji}</div>
+          <button class="tl-body" data-task="${t.id}"><div class="tl-meta">${t.time ? `${t.time}${end ? ' – ' + end : ''}` : 'Sin hora'}${t.duration ? ' (' + fmtDur(t.duration) + ')' : ''} · ${esc(ty.name)}${sub ? ' · ' + esc(sub.name) : ''}${t.place ? ' · 📍 ' + esc(t.place) : ''}</div>
             <div class="tl-title">${esc(t.title)}</div>${t.notes ? `<div class="tl-notes">${esc(t.notes)}</div>` : ''}</button>
-          <button class="check ${t.done ? 'on' : ''}" data-toggle="${t.id}" style="--c:${ty.color}" aria-label="Marcar como hecho"></button>
+          <button class="check ${t.done ? 'on' : ''}" data-toggle="${t.id}" style="--c:${color}" aria-label="Marcar como hecho"></button>
         </div>`;
       }).join('')}</div>`
     : emptyState('🌤️', 'Día libre', 'No hay pendientes ni clases. Toca + para agregar uno.');
@@ -180,7 +203,7 @@ function monthView() {
     const inWeek = state.examWeeks.find((w) => w.start <= k && w.end >= k);
     cells.push(`<div class="m-cell ${d.getMonth() !== sel.getMonth() ? 'other' : ''} ${k === today ? 'today' : ''} ${k === ui.pDate ? 'sel' : ''}" ${inWeek ? `style="--wk:${alpha(inWeek.color, 0.16)}"` : ''}>
       <button class="m-open" data-open-day="${k}" aria-label="Ver ${k}"><span class="m-num">${d.getDate()}</span>
-        <span class="m-dots">${tasks.slice(0, 3).map((t) => `<i style="--c:${getType(t.typeId).color}" class="${t.done ? 'done' : ''}">${getType(t.typeId).emoji}</i>`).join('')}${tasks.length > 3 ? `<em>+${tasks.length - 3}</em>` : ''}${examDay ? '<i>🧪</i>' : ''}</span></button>
+        <span class="m-dots">${tasks.slice(0, 3).map((t) => `<i class="${t.done ? 'done' : ''}">${taskLook(t).emoji}</i>`).join('')}${tasks.length > 3 ? `<em>+${tasks.length - 3}</em>` : ''}${examDay ? '<i>🧪</i>' : ''}</span></button>
       <button class="m-add" data-add="${k}" aria-label="Agregar">+</button></div>`);
   }
   return `<div class="nav-row"><button class="icon-btn" data-mo="-1">‹</button><b>${cap(MONTHS[sel.getMonth()])} ${sel.getFullYear()}</b><button class="icon-btn" data-mo="1">›</button></div>
@@ -188,13 +211,44 @@ function monthView() {
     <p class="muted small center">Toca un día para verlo · “+” para agregar · Las semanas de exámenes se ven coloreadas</p>`;
 }
 
+// Vista Lista: agrupada en Atrasados, Hoy, Mañana, Esta semana y Más adelante, con buscador y filtros.
+function listGroups() {
+  const q = (ui.pSearch || '').toLowerCase().trim();
+  const k = todayKey();
+  const tomorrow = dkey(addDays(new Date(), 1));
+  const weekEnd = dkey(addDays(mondayOf(new Date()), 6));
+  const list = state.tasks.filter((t) => {
+    if (ui.pSubj && t.subjectId !== ui.pSubj) return false;
+    if (ui.pType && t.typeId !== ui.pType) return false;
+    if (q && !(`${t.title} ${t.notes || ''} ${t.place || ''} ${getSubject(t.subjectId)?.name || ''}`.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a, b) => (a.date + (a.time || '00:00')).localeCompare(b.date + (b.time || '00:00')));
+  const groups = [
+    ['⚠️ Atrasados', list.filter((t) => !t.done && t.date < k), true],
+    ['Hoy', list.filter((t) => t.date === k)],
+    ['Mañana', list.filter((t) => t.date === tomorrow)],
+    ['Esta semana', list.filter((t) => t.date > tomorrow && t.date <= weekEnd && !t.done)],
+    ['Más adelante', list.filter((t) => t.date > weekEnd && !t.done)],
+  ].filter((g) => g[1].length);
+  if (!groups.length) return emptyState(q || ui.pSubj || ui.pType ? '🔎' : '✅', q || ui.pSubj || ui.pType ? 'Nada coincide' : 'Sin pendientes', q || ui.pSubj || ui.pType ? 'Prueba con otra búsqueda o quita los filtros.' : 'Toca + para agregar uno.');
+  return groups.map(([title, items, warn]) => `<h2 class="section-title ${warn ? 'warn' : ''}">${title} <span class="muted small">${items.length}</span></h2>
+    <section class="card">${items.map((t) => taskRow(t, { showDate: title !== 'Hoy' && title !== 'Mañana' })).join('')}</section>`).join('');
+}
+
+function listView() {
+  return `<div class="search-row"><input type="search" class="search" placeholder="🔎 Buscar pendientes" value="${esc(ui.pSearch || '')}" data-search>
+    <select class="filter" data-fsubj><option value="">Todas las materias</option>${state.subjects.map((x) => `<option value="${x.id}" ${ui.pSubj === x.id ? 'selected' : ''}>${esc(subjectLabel(x))}</option>`).join('')}</select>
+    <select class="filter" data-ftype><option value="">Todos los tipos</option>${state.types.map((x) => `<option value="${x.id}" ${ui.pType === x.id ? 'selected' : ''}>${x.emoji} ${esc(x.name)}</option>`).join('')}</select></div>
+    <div class="plist">${listGroups()}</div>`;
+}
+
 export function render(root) {
-  const view = ui.pMode === 'semana' ? weekView() : ui.pMode === 'mes' ? monthView() : dayView();
+  const view = ui.pMode === 'lista' ? listView() : ui.pMode === 'semana' ? weekView() : ui.pMode === 'mes' ? monthView() : dayView();
   const pendingCount = state.tasks.filter((t) => !t.done && t.date >= todayKey()).length;
   root.innerHTML = `
     <header class="large-title"><div><h1>Pendientes</h1><p class="subtitle">${pendingCount} por hacer</p></div>
       <button class="icon-btn" data-today title="Ir a hoy">Hoy</button></header>
-    ${segmented('pmode', [{ value: 'dia', label: 'Día' }, { value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mes' }], ui.pMode)}
+    ${segmented('pmode', [{ value: 'lista', label: 'Lista' }, { value: 'dia', label: 'Día' }, { value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mes' }], ui.pMode)}
     <div class="pview">${view}</div>
     <button class="fab" data-new aria-label="Nuevo pendiente">+</button>`;
 
@@ -207,6 +261,13 @@ export function render(root) {
   root.querySelectorAll('[data-open-day]').forEach((b) => (b.onclick = () => { ui.pDate = b.dataset.openDay; ui.pMode = 'dia'; rerender(); }));
   root.querySelectorAll('[data-add]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openTaskForm(null, b.dataset.add); }));
   bindTaskRows(root);
+  const search = root.querySelector('[data-search]');
+  if (search) {
+    const refresh = () => { const box = root.querySelector('.plist'); box.innerHTML = listGroups(); bindTaskRows(box); };
+    search.oninput = () => { ui.pSearch = search.value; refresh(); };
+    root.querySelector('[data-fsubj]').onchange = (e) => { ui.pSubj = e.target.value; refresh(); };
+    root.querySelector('[data-ftype]').onchange = (e) => { ui.pType = e.target.value; refresh(); };
+  }
   // Deslizar a los lados en la vista Día para cambiar de día
   if (ui.pMode === 'dia') swipe(root.querySelector('.pview'), (dir) => { ui.pDate = dkey(addDays(parseD(ui.pDate), dir)); rerender(); });
 }

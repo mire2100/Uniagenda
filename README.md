@@ -9,13 +9,13 @@ y se puede **instalar en el celular** como si fuera una app (iPhone y Android), 
 
 | Sección | Funciones |
 |---|---|
-| **Hoy** | Saludo con tu nombre, cuenta regresiva a la próxima semana de exámenes, clases y pendientes del día |
-| **Pendientes** | Línea de tiempo por día, vistas de semana y mes con “+” en cada día, tipos editables (emoji y color), recordatorios |
+| **Hoy** | Saludo con tu nombre, progreso del día, cuenta regresiva a parciales/finales, clases, atrasados, pendientes de hoy y próximos 7 días |
+| **Pendientes** | Lista agrupada con buscador y filtros, línea de tiempo por día, semana y mes con “+” en cada día; tipos editables (con sugerencias para medicina), repetir, lugar y recordatorios |
 | **Horario** | Cuadrícula semanal compacta (emoji o nombre), selector de día, temas de clase por fecha |
-| **Notas** | Materias de 1, 2 o 3 partes con sus porcentajes, actividades y examen, profesor/aula/horario por parte |
+| **Notas** | Materias de 1, 2 o 3 partes, actividades y examen, profesor/aula/horario por parte, cuánto llevas evaluado y qué promedio necesitas para aprobar |
 | **Exámenes** | Semanas de parciales/finales con color, lugar del examen; al marcarlo hecho pide la nota y la lleva a Notas |
 | **Estudiar** | Cronómetro: Pomodoro, 52/17, Ultradiano, Bloques, Sprint y Personalizado. Monedas 🪙 y diamantes 💎 |
-| **Mascota** | Tipo Tamagotchi: 14 especies, nace estudiando, evoluciona por semana, tienda, ropa y decoración |
+| **Mascota** | Tipo Tamagotchi: colección de compañeros, 14 especies con 5 rarezas, nace estudiando, evoluciona por semana, comida y juguetes, ropa con color, pelaje y decoración |
 
 Tus datos se guardan **solo en tu teléfono**. Desde *Ajustes → Tus datos* puedes **exportar e importar una copia** (archivo JSON).
 
@@ -26,6 +26,11 @@ Tus datos se guardan **solo en tu teléfono**. Desde *Ajustes → Tus datos* pue
 
 > ⚠️ En iPhone, Safari y la app instalada guardan los datos **por separado**. Usa la app desde el ícono
 > de inicio. Si quieres pasar datos de uno a otro, exporta una copia y luego impórtala.
+
+## 📱 Relación con la app de iPhone
+
+Esta versión web copia la lógica, los colores, el ícono y la ilustración de la habitación de la app nativa (SwiftUI).
+Los datos **no** se comparten entre las dos: cada una guarda los suyos.
 
 ## 🤝 ¿Quieres ayudar a mejorarla?
 
@@ -49,6 +54,7 @@ js/grades.js            Cálculo de notas (partes y porcentajes)
 js/rewards.js           Monedas, diamantes y recompensas por notas
 js/timer.js             Cronómetro de estudio
 js/pet/                 Mascota: especies (dibujos SVG), tienda y reglas
+img/room.jpg            Ilustración de la habitación de la mascota
 js/views/               Una pantalla por archivo (hoy, pendientes, horario…)
 ```
 

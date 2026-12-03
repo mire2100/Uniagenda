@@ -9,7 +9,7 @@ import { askName } from './hoy.js';
 import { notifSupported, notifAllowed, askNotifPermission } from '../notify.js';
 
 export const APP_VERSION = '0.1.0';
-export const REPO_URL = 'https://github.com/mire2100/uniagenda';
+export const REPO_URL = 'https://github.com/mire2100/Uniagenda';
 
 async function exportBackup() {
   const data = JSON.stringify(state, null, 2);

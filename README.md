@@ -3,7 +3,7 @@
 Planificador universitario **gratis** para estudiantes de medicina. Funciona en el navegador
 y se puede **instalar en el celular** como si fuera una app (iPhone y Android), incluso **sin internet**.
 
-👉 **Abrir la app:** `https://mire2100.github.io/uniagenda/`
+👉 **Abrir la app:** `https://mire2100.github.io/Uniagenda/`
 
 ## ✨ Qué hace
 
